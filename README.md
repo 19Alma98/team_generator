@@ -19,6 +19,9 @@ File `.xlsx` (primo foglio) o `.csv` (separatore `,` o `;`, virgola decimale acc
 Il passaggio dalle risposte del Google Form a questa tabella (medie dei voti ecc.)
 è un preprocessing esterno.
 
+Nel file di esempio `esempi/giocatori.csv` i nomi sono quelli del sondaggio,
+ma **i voti sono casuali**: servono solo per provare il programma.
+
 ## Installazione
 
 ```bash
