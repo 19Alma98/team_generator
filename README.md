@@ -49,10 +49,8 @@ Menu laterale con tre pagine (su telefono diventa una barra in alto):
 - **Impostazioni squadra**: numero di squadre, colonna portiere, bilanciamento e pesi delle qualità;
 - **Riepilogo**: squadre generate, indicatori di equilibrio, medie per qualità, alternative, copia testo ed export Excel.
 
-Il pulsante **Genera squadre** è sempre visibile in fondo al menu (`Ctrl+Invio` da tastiera).
-Il file e le scelte restano salvati nel browser di chi usa la pagina: il file non viene mai inviato a un server.
-
-Formati accettati dal sito: `.xlsx` e `.csv` (il vecchio `.xls` va salvato come `.xlsx`).
+Il pulsante **Genera squadre** è sempre visibile in alto nel menu, sopra le sezioni (`Ctrl+Invio` da tastiera).
+Il file e le scelte restano salvati nel browser di chi usa la pagina (nessun dato salvato sul server).
 
 ### In locale
 

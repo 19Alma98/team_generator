@@ -65,10 +65,11 @@
   .nav .idx { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
   .nav .meta { font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-weight: 400; }
 
-  .side-foot { margin-top: auto; border-top: 1px solid var(--line); padding: 16px 20px 20px; }
-  .file-line { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; color: var(--ink-3); margin-bottom: 14px; }
+  .side-action { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); padding: 16px 20px; }
+  .side-meta { margin-top: auto; border-top: 1px solid var(--line); padding: 16px 20px 20px; }
+  .file-line { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; color: var(--ink-3); }
   .file-line strong { color: var(--ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .status { font-size: 12px; color: var(--ink-2); margin: 0 0 10px; min-height: 18px; }
+  .status { font-size: 12px; color: var(--ink-2); margin: 10px 0 0; min-height: 18px; }
   .status.warn { color: var(--danger); }
 
   .go {
@@ -227,9 +228,9 @@
     .nav a { grid-template-columns: auto; justify-items: center; padding: 12px 6px 10px; border-left: 0; border-bottom: 3px solid transparent; font-size: 13px; text-align: center; }
     .nav a[aria-current="page"] { border-bottom-color: var(--accent); }
     .nav .idx { display: none; }
-    .side-foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); padding: 10px 14px 14px; z-index: 10; }
-    .file-line { display: none; }
-    .status { margin-bottom: 8px; }
+    .side-action { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: column-reverse; background: var(--surface); border-bottom: 0; border-top: 1px solid var(--line); padding: 10px 14px 14px; z-index: 10; }
+    .side-meta { display: none; }
+    .status { margin-top: 0; margin-bottom: 8px; }
     main { padding: 20px 14px 150px; }
     .kpis { grid-template-columns: 1fr 1fr; }
     .kpi:nth-child(2) { border-right: 0; }
@@ -252,6 +253,10 @@
       <b>Generatore squadre</b>
       <span>Squadre equilibrate da tabella qualità</span>
     </div>
+    <div class="side-action">
+      <button class="go" id="go" disabled><span id="goLabel">Genera squadre</span><kbd>Ctrl ↵</kbd></button>
+      <p class="status" id="status"></p>
+    </div>
     <nav>
       <ul class="nav">
         <li><a href="#giocatori" data-page="giocatori"><span class="idx">01</span><span>Giocatori</span><span class="meta" id="navPlayers"></span></a></li>
@@ -259,13 +264,11 @@
         <li><a href="#riepilogo" data-page="riepilogo"><span class="idx">03</span><span>Riepilogo</span><span class="meta" id="navSummary"></span></a></li>
       </ul>
     </nav>
-    <div class="side-foot">
+    <div class="side-meta">
       <div class="file-line" id="fileLine" hidden>
         <strong id="fileName"></strong>
         <button class="btn ghost" id="changeFile" style="padding:0;font-size:12px">Cambia</button>
       </div>
-      <p class="status" id="status"></p>
-      <button class="go" id="go" disabled><span id="goLabel">Genera squadre</span><kbd>Ctrl ↵</kbd></button>
     </div>
   </aside>
 
@@ -559,6 +562,7 @@ async function loadFile(file, { restoring = false } = {}) {
 
     buildSettings(sameFile ? s.settings : null);
     renderPlayers();
+    refresh();
     if (!restoring && file.size < 1_500_000) save({ fileName: file.name, fileB64: await fileToB64(file), present: [...state.present] });
   } catch (e) {
     showError(e.message);
@@ -763,12 +767,16 @@ document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.
 function renderSummary() {
   const d = state.data;
   $("sumEmpty").hidden = !!d; $("sumView").hidden = !d; $("tabs").hidden = !d || d.soluzioni.length < 2;
-  if (!d) { $("sumMeta").textContent = "Risultato dell'ultima generazione."; return; }
+  if (!d) {
+    $("sumMeta").textContent = "Risultato dell'ultima generazione.";
+    refresh();
+    return;
+  }
 
   $("tabs").replaceChildren(...d.soluzioni.map((s, i) => el("button", {
     role: "tab", "aria-selected": String(i === state.sol),
     onclick: () => { state.sol = i; renderSummary(); },
-  }, i === 0 ? "Migliore" : `Alt. ${i}`, el("span", { class: "num" }, s.squilibrio.toFixed(3)))));
+  }, i === 0 ? "Miglior Ricerca" : `Alternativa ${i}`, el("span", { class: "num" }, s.squilibrio.toFixed(3)))));
 
   const sol = d.soluzioni[state.sol];
   const at = state.generatedAt ? state.generatedAt.toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "";
