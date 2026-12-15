@@ -1,7 +1,3 @@
-"""Presentazione dei risultati (testo e Excel)."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,8 +9,8 @@ from .balancer import Solution
 @dataclass
 class TeamView:
     name: str
-    players: pd.DataFrame  # righe: giocatori; colonne: Forza + qualità originali
-    strength: float  # forza media (punteggio complessivo)
+    players: pd.DataFrame
+    strength: float
 
 
 def build_views(
@@ -30,7 +26,6 @@ def build_views(
         df = df.sort_values("Forza", ascending=False)
         df.insert(0, "Portiere", ["sì" if n in keepers else "" for n in df.index])
         views.append(TeamView(name="", players=df, strength=float(overall.loc[names].mean())))
-    # squadre più numerose prima, poi per forza
     views.sort(key=lambda v: (-len(v.players), -v.strength))
     for i, v in enumerate(views):
         v.name = f"Squadra {chr(ord('A') + i)}"

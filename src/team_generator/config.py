@@ -1,7 +1,3 @@
-"""Configurazione (file YAML opzionale)."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -14,18 +10,11 @@ NORMALIZZAZIONI = ("zscore", "minmax", "nessuna")
 
 @dataclass
 class Config:
-    # Come rendere confrontabili le colonne: zscore (default), minmax, nessuna
     normalizzazione: str = "zscore"
-    # Peso di ogni qualità nel punteggio complessivo (default 1 per le colonne non indicate)
     pesi: dict[str, float] = field(default_factory=dict)
-    # Colonna da usare per dare un portiere a ogni squadra (None = nessun vincolo)
     colonna_portiere: str | None = None
-    # Vantaggio attribuito a una squadra con un giocatore in più, nelle unità del punteggio
-    # complessivo: l'ottimizzatore darà a quella squadra una media più bassa di questo valore.
     bonus_uomo_in_piu: float = 0.2
-    # Quanto conta l'equilibrio qualità per qualità rispetto all'equilibrio complessivo
     peso_equilibrio_qualita: float = 0.5
-    # Numero di ripartenze casuali della ricerca
     tentativi: int = 200
 
     def validate(self, qualita: list[str]) -> None:

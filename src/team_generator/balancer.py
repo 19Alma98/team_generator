@@ -14,8 +14,6 @@ scambio migliora). Gli scambi mantengono le dimensioni delle squadre e, se confi
 un portiere per squadra.
 """
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 
 import numpy as np
@@ -23,27 +21,54 @@ import numpy as np
 
 @dataclass
 class Solution:
-    teams: list[list[int]]  # indici dei giocatori per squadra
+    """Rappresenta una possibile soluzione trovata dall'algoritmo di ricerca.
+
+    Args:
+        teams: lista di liste di indici dei giocatori per squadra
+        objective: valore dell'obiettivo per la soluzione
+    """
+    teams: list[list[int]]
     objective: float
 
 
 def team_sizes(n_players: int, n_teams: int) -> np.ndarray:
-    """Dimensioni il più uguali possibile: le prime n % k squadre hanno un giocatore in più."""
+    """Dimensioni il più uguali possibile: le prime n % k squadre hanno un giocatore in più.
+
+    Args:
+        n_players: numero di giocatori
+        n_teams: numero di squadre
+
+    Returns:
+        array di dimensioni delle squadre
+    """
     base, extra = divmod(n_players, n_teams)
     return np.array([base + 1] * extra + [base] * (n_teams - extra), dtype=float)
 
 
 def objective(
-    skill_sums: np.ndarray,  # (..., k, s)
-    overall_sums: np.ndarray,  # (..., k)
-    sizes: np.ndarray,  # (k,)
-    weights: np.ndarray,  # (s,)
+    skill_sums: np.ndarray,
+    overall_sums: np.ndarray,
+    sizes: np.ndarray,
+    weights: np.ndarray,
     lam: float,
     bonus: float,
 ) -> np.ndarray:
+    """Calcola il valore della funzione obiettivo per una possibile squadra.
+
+    Args:
+        skill_sums: array di somme dei punteggi delle skill dei giocatori per squadra
+        overall_sums: array di somme dei punteggi delle overall dei giocatori per squadra
+        sizes: array di dimensioni delle squadre
+        weights: array di pesi dei punteggi delle skill
+        lam: parametro di regolarizzazione
+        bonus: bonus per i giocatori in più
+
+    Returns:
+        array di valori dell'obiettivo per ogni squadra
+    """
     strength = overall_sums / sizes + bonus * (sizes - sizes.min())
     spread = strength.max(axis=-1) - strength.min(axis=-1)
-    means = skill_sums / sizes[:, None]
+    means = skill_sums / sizes.reshape(-1, 1)
     skill_spread = (means.max(axis=-2) - means.min(axis=-2)) @ weights / weights.sum()
     return spread + lam * skill_spread
 
@@ -51,6 +76,17 @@ def objective(
 def _initial(
     n: int, sizes: np.ndarray, keepers: np.ndarray | None, rng: np.random.Generator
 ) -> np.ndarray:
+    """Inizializza una soluzione casuale.
+
+    Args:
+        n: numero di giocatori
+        sizes: array di dimensioni delle squadre
+        keepers: array di booleani indicanti se il giocatore è un portiere
+        rng: generatore di numeri casuali
+
+    Returns:
+        array di interi che rappresenta la squadra di ogni giocatore
+    """
     k = len(sizes)
     slots = np.repeat(np.arange(k), sizes.astype(int))
     assign = np.empty(n, dtype=int)
@@ -59,9 +95,9 @@ def _initial(
         return assign
     kp = np.flatnonzero(keepers)
     others = np.flatnonzero(~keepers)
-    assign[rng.permutation(kp)] = np.arange(k)  # un portiere per squadra
+    assign[rng.permutation(kp)] = np.arange(k) 
     remaining = slots.copy()
-    for t in range(k):  # togli lo slot già occupato dal portiere
+    for t in range(k):
         remaining = np.delete(remaining, np.flatnonzero(remaining == t)[0])
     assign[rng.permutation(others)] = rng.permutation(remaining)
     return assign
@@ -79,6 +115,23 @@ def _descend(
     I: np.ndarray,
     J: np.ndarray,
 ) -> tuple[np.ndarray, float]:
+    """Effettua un aggiornamento della soluzione lungo la funzione obiettivo per una possibile squadra.
+
+    Args:
+        assign: array di interi che rappresenta la squadra di ogni giocatore
+        Z: array di punteggi delle skill dei giocatori
+        ov: array di punteggi delle overall dei giocatori
+        sizes: array di dimensioni delle squadre
+        weights: array di pesi dei punteggi delle skill
+        lam: parametro di regolarizzazione
+        bonus: bonus per i giocatori in più
+        keepers: array di booleani indicanti se il giocatore è un portiere
+        I: array di indici dei giocatori
+        J: array di indici dei giocatori
+
+    Returns:
+        tuple[np.ndarray, float]: array di interi che rappresenta la squadra di ogni giocatore e il valore dell'obiettivo per la soluzione
+    """
     k, s = len(sizes), Z.shape[1]
     S = np.zeros((k, s))
     np.add.at(S, assign, Z)
@@ -128,7 +181,23 @@ def balance(
     n_solutions: int = 3,
     seed: int | None = None,
 ) -> list[Solution]:
-    """Restituisce le migliori `n_solutions` suddivisioni distinte, dalla più equilibrata."""
+    """Trova le migliori `n_solutions` per le squadre.
+
+    Args:
+        Z: array di punteggi delle skill dei giocatori
+        ov: array di punteggi delle overall dei giocatori
+        n_teams: numero di squadre
+        weights: array di pesi dei punteggi delle skill
+        lam: parametro di regolarizzazione
+        bonus: bonus per i giocatori in più
+        keepers: array di booleani indicanti se il giocatore è un portiere
+        restarts: numero di ripetizioni dell'algoritmo
+        n_solutions: numero di soluzioni da trovare
+        seed: seme per il generatore di numeri casuali
+
+    Returns:
+        list[Solution]: lista di soluzioni trovate
+    """
     n = Z.shape[0]
     if n_teams < 2:
         raise ValueError("Servono almeno 2 squadre.")
