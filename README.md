@@ -33,6 +33,33 @@ team-gen giocatori.xlsx -k 2 --presenti "Marco,Beppe,Leonardo,..."   # oppure un
 
 Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risultato riproducibile), `-o/--output` (salva anche in Excel).
 
+## Interfaccia web
+
+Pagina unica (`public/index.html`) + API Python (`api/index.py`, FastAPI) che usa lo stesso codice della CLI.
+Dal telefono: carichi il file, tocchi chi gioca, scegli il numero di squadre, **Genera**.
+Puoi vedere le alternative, rigenerare, copiare le squadre per WhatsApp o scaricarle in Excel.
+Il file e le scelte restano salvati nel browser di chi usa la pagina (nessun dato salvato sul server).
+
+### In locale
+
+```bash
+pip install -e ".[web]"
+uvicorn api.index:app --reload
+```
+
+poi apri http://127.0.0.1:8000.
+
+### Deploy su Vercel
+
+1. Su [vercel.com](https://vercel.com) → **Add New… → Project** → importa questo repository da GitHub.
+2. Framework preset: **Other**. Lascia vuoti build command e output directory (li definisce `vercel.json`).
+3. **Deploy**. Ogni push sul branch principale aggiorna il sito; gli altri branch ottengono un'anteprima.
+
+Oppure da terminale: `npm i -g vercel && vercel` (e `vercel --prod` per la produzione).
+
+File coinvolti: `vercel.json` (pagina statica da `public/`, tutte le `/api/*` verso `api/index.py`),
+`requirements.txt` (dipendenze della funzione), `.python-version`.
+
 ## Come funziona
 
 1. **Normalizzazione per colonna** (z-score di default): ogni qualità viene portata sulla stessa scala, così nessuna conta di più solo perché ha numeri più grandi o più sparsi.
@@ -50,5 +77,5 @@ Tutti i parametri sono descritti in [`esempi/config.yaml`](esempi/config.yaml).
 
 ```bash
 pip install -e ".[dev]"
-pytest
+pytest            # include i test dell'API web
 ```
