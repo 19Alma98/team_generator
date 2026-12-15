@@ -126,8 +126,9 @@
   /**
    * Equivalente di `loader.validate`: righe grezze (intestazione inclusa) →
    * { names, qualities, values } con values[i][j] = qualità j del giocatore i.
+   * Con `requireComplete: false` le celle vuote restano `null` (bozza in modifica dati).
    */
-  function validate(rows) {
+  function validate(rows, { requireComplete = true } = {}) {
     if (!rows.length) throw new InputError("Il file è vuoto.");
     const header = rows[0].map((h) => (isBlank(h) ? "" : cellText(h)));
     const body = rows.slice(1).filter((r) => r.some((v) => !isBlank(v)));   // righe vuote ignorate
@@ -147,14 +148,31 @@
     const dupQ = qualities.filter((q, i) => qualities.indexOf(q) !== i);
     if (dupQ.length) throw new InputError(`Qualità duplicate: ${[...new Set(dupQ)].join(", ")}`);
 
-    const values = body.map((r) => qCols.map((j) => toNumber(r[j])));
     const problems = [];
-    qCols.forEach((j, c) => {
-      const bad = names.filter((_, i) => !Number.isFinite(values[i][c]));
-      if (bad.length) problems.push(`- '${header[j]}': valori mancanti o non numerici per ${bad.join(", ")}`);
-    });
-    if (problems.length) throw new InputError("Dati non validi:\n" + problems.join("\n"));
+    const values = body.map((r, i) => qCols.map((j, c) => {
+      if (isBlank(r[j])) {
+        if (requireComplete) problems.push({ q: header[j], name: names[i] });
+        return null;
+      }
+      const n = toNumber(r[j]);
+      if (!Number.isFinite(n)) problems.push({ q: header[j], name: names[i], raw: r[j] });
+      return Number.isFinite(n) ? n : null;
+    }));
+    if (problems.length) {
+      const byQ = new Map();
+      for (const p of problems) {
+        if (!byQ.has(p.q)) byQ.set(p.q, []);
+        byQ.get(p.q).push(p.name);
+      }
+      const lines = [...byQ.entries()].map(([q, ns]) => `- '${q}': valori mancanti o non numerici per ${[...new Set(ns)].join(", ")}`);
+      throw new InputError("Dati non validi:\n" + lines.join("\n"));
+    }
     return { names, qualities, values };
+  }
+
+  /** True se ogni valore di qualità è un numero finito. */
+  function isComplete(players) {
+    return !!players && players.values.every((row) => row.every((v) => Number.isFinite(v)));
   }
 
   async function loadPlayers(file, filename) {
@@ -177,19 +195,30 @@
    *   { op: "rename", i, name }           nuovo nome del giocatore i
    *   { op: "add", name, values }         nuovo giocatore in fondo (un valore per qualità)
    *   { op: "remove", i }                 elimina il giocatore i
+   *   { op: "addColumn", name }           nuova qualità in fondo (celle vuote / null)
+   *   { op: "removeColumn", j }           elimina la qualità j
+   * Con tabella già incompleta, oppure dopo `addColumn`, la validazione accetta celle vuote
+   * (`null`) finché non si richiede il commit completo (`requireComplete: true`).
    */
-  function editPlayers(players, edit) {
+  function editPlayers(players, edit, opts = {}) {
     const rows = toRows(players);
     const row = (i) => {
       if (!Number.isInteger(i) || i < 0 || i >= players.names.length) throw new InputError("Giocatore inesistente.");
       return rows[i + 1];
     };
     const need = (v, msg) => { if (isBlank(v)) throw new InputError(msg); };
+    let requireComplete = opts.requireComplete !== undefined
+      ? !!opts.requireComplete
+      : (edit.op !== "addColumn" && isComplete(players));
     switch (edit.op) {
       case "set": {
         const r = row(edit.i);
         if (!Number.isInteger(edit.j) || edit.j < 0 || edit.j >= players.qualities.length) throw new InputError("Qualità inesistente.");
-        need(edit.value, `Manca il valore di '${players.qualities[edit.j]}' per ${players.names[edit.i]}.`);
+        if (isBlank(edit.value)) {
+          if (requireComplete) throw new InputError(`Manca il valore di '${players.qualities[edit.j]}' per ${players.names[edit.i]}.`);
+          r[edit.j + 1] = "";
+          break;
+        }
         if (!Number.isFinite(toNumber(edit.value))) {
           throw new InputError(`'${String(edit.value).trim()}' non è un numero ('${players.qualities[edit.j]}' di ${players.names[edit.i]}).`);
         }
@@ -213,10 +242,27 @@
         if (players.names.length <= 1) throw new InputError("Deve restare almeno un giocatore.");
         rows.splice(edit.i + 1, 1);
         break;
+      case "addColumn": {
+        need(edit.name, "Inserisci il nome della qualità.");
+        const name = cellText(edit.name);
+        if (!name) throw new InputError("Inserisci il nome della qualità.");
+        if (players.qualities.some((q) => q === name)) throw new InputError(`Qualità duplicate: ${name}`);
+        rows[0].push(name);
+        for (let i = 1; i < rows.length; i++) rows[i].push("");
+        requireComplete = false;
+        break;
+      }
+      case "removeColumn": {
+        if (!Number.isInteger(edit.j) || edit.j < 0 || edit.j >= players.qualities.length) throw new InputError("Qualità inesistente.");
+        if (players.qualities.length <= 1) throw new InputError("Deve restare almeno una qualità.");
+        const col = edit.j + 1;
+        for (const r of rows) r.splice(col, 1);
+        break;
+      }
       default:
         throw new Error(`Modifica sconosciuta: ${edit.op}`);
     }
-    return validate(rows);
+    return validate(rows, { requireComplete });
   }
 
   /** CSV con separatore "," e punto decimale: si ricarica identico con `loadPlayers`. */
@@ -586,7 +632,7 @@
   const api = {
     InputError, MAX_BYTES,
     parseCSV, readTable, validate, loadPlayers, filterPresenti, suggestKeeper,
-    toRows, editPlayers, toCSV, playersSheet,
+    toRows, editPlayers, isComplete, toCSV, playersSheet,
     normalize, overall, teamSizes, objective, balance, genera,
     describePlayers, calcola, toResponse, excelSheets, makeRng,
   };

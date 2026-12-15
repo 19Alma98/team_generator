@@ -48,8 +48,9 @@ Menu laterale con quattro pagine (su telefono diventa una barra in alto):
 - **Carica dati**: upload CSV/Excel, istruzioni sul formato, file di esempio, cambio file e
   download dei dati attuali (con le modifiche) in CSV o Excel;
 - **Giocatori**: tabella giocatori × qualità (ordinabile, con ricerca) dove si spunta chi gioca.
-  Con **Modifica dati** si cambiano nomi e valori, si aggiungono o eliminano giocatori: ogni
-  modifica è controllata con le stesse regole del caricamento (nomi unici, valori numerici);
+  Con **Modifica dati** si cambiano nomi e valori, si aggiungono o eliminano giocatori e
+  colonne qualità (le nuove colonne partono vuote e vanno valorizzate prima di Fine modifica):
+  ogni modifica è controllata con le stesse regole del caricamento (nomi unici, valori numerici);
 - **Impostazioni squadra**: numero di squadre, colonna portiere, bilanciamento e pesi delle qualità;
 - **Riepilogo**: squadre generate, indicatori di equilibrio, medie per qualità, alternative, copia testo ed export Excel.
 

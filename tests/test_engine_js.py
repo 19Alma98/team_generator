@@ -182,6 +182,47 @@ def test_non_si_elimina_l_ultimo_giocatore():
     assert "almeno un giocatore" in res["error"]
 
 
+def test_aggiungi_e_rimuovi_colonna():
+    base = [["Nome", "Tecnica"], ["A", 7], ["B", 8]]
+    added = js(cmd="edit", rows=base, edits=[{"op": "addColumn", "name": "Difesa"}])["ok"]
+    assert added["qualities"] == ["Tecnica", "Difesa"]
+    assert added["values"] == [[7, None], [8, None]]
+
+    filled = js(
+        cmd="edit",
+        rows=base,
+        edits=[
+            {"op": "addColumn", "name": "Difesa"},
+            {"op": "set", "i": 0, "j": 1, "value": "5"},
+            {"op": "set", "i": 1, "j": 1, "value": "6"},
+        ],
+    )["ok"]
+    assert filled["values"] == [[7, 5], [8, 6]]
+
+    removed = js(
+        cmd="edit",
+        rows=base,
+        edits=[{"op": "addColumn", "name": "Difesa"}, {"op": "removeColumn", "j": 1}],
+    )["ok"]
+    assert removed["qualities"] == ["Tecnica"]
+    assert removed["values"] == [[7], [8]]
+
+
+@pytest.mark.parametrize(
+    "edit,frammento",
+    [
+        ({"op": "addColumn", "name": ""}, "nome della qualità"),
+        ({"op": "addColumn", "name": "Tecnica"}, "Qualità duplicate"),
+        ({"op": "removeColumn", "j": 0}, "almeno una qualità"),
+        ({"op": "removeColumn", "j": 99}, "Qualità inesistente"),
+    ],
+)
+def test_colonne_non_valide(edit, frammento):
+    rows = [["Nome", "Tecnica"], ["A", 7]]
+    res = js(cmd="edit", rows=rows, edits=[edit])
+    assert res["input_error"] and frammento in res["error"]
+
+
 def test_export_csv_si_ricarica_identico(tmp_path):
     edits = [{"op": "rename", "i": 0, "name": 'Al "Bomber", jr'}, {"op": "set", "i": 1, "j": 2, "value": "6,25"}]
     edited = js(cmd="edit", file=str(ESEMPIO), edits=edits)["ok"]

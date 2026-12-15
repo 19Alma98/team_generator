@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Generatore di squadre</title>
+<title>Team Generator</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23111'/><rect x='3' y='3' width='4' height='10' fill='%23fff'/><rect x='9' y='3' width='4' height='10' fill='%2328a061'/></svg>">
 <style>
   :root {
@@ -68,8 +68,12 @@
   .side-action { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); padding: 16px 20px; }
   .file-now { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; }
   .file-now .file-line { min-width: 0; flex: 1; font-size: 14px; color: var(--ink-3); }
-  .file-now .file-line strong { display: block; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .file-now .file-line span { font-size: 12px; }
+  .file-now .file-line strong {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+    color: var(--ink); font-weight: 600;
+  }
+  .file-now .file-line #fileName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .file-now .file-line #fileStats { font-size: 12px; }
   .status { font-size: 12px; color: var(--ink-2); margin: 10px 0 0; min-height: 18px; }
   .status.warn { color: var(--danger); }
 
@@ -100,6 +104,8 @@
   .btn:hover:not(:disabled) { border-color: var(--ink); }
   .btn:disabled { color: var(--ink-3); cursor: not-allowed; }
   .btn.solid { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .btn.danger { background: var(--danger); color: var(--surface); border-color: var(--danger); }
+  .btn.danger:hover:not(:disabled) { filter: brightness(0.92); border-color: var(--danger); }
   .btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); padding-left: 6px; padding-right: 6px; text-decoration: underline; text-underline-offset: 3px; }
   .btn.ghost:hover:not(:disabled) { color: var(--ink); border-color: transparent; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -129,44 +135,58 @@
 
   /* ---------- players table ---------- */
   .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); }
+  .panel > .table-wrap { border: 0; }
   table { border-collapse: collapse; width: 100%; }
-  th, td { padding: 0 12px; height: 36px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th, td { padding: 0 12px; height: 36px; border-bottom: 1px solid var(--line); text-align: right; }
   th { position: sticky; top: 0; background: var(--sunken); font-size: 11px; font-weight: 600; color: var(--ink-2);
        text-transform: uppercase; letter-spacing: .05em; height: 34px; }
   th.l, td.l { text-align: left; }
-  th.c, td.c { text-align: center; width: 44px; padding: 0; }
-  th button.sort { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  th.c, td.c { text-align: center; width: 44px; max-width: 44px; padding: 0; }
+  th button.sort { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; max-width: 100%; }
   th button.sort:focus-visible { outline: 2px solid var(--accent); }
-  th .arrow { font-family: var(--mono); color: var(--ink-3); width: 8px; display: inline-block; }
+  th .arrow { font-family: var(--mono); color: var(--ink-3); width: 8px; flex-shrink: 0; display: inline-block; }
   th.keeper { color: var(--accent); }
   tbody tr:last-child td { border-bottom: 0; }
   tbody tr:hover td { background: var(--sunken); }
+  #playersTable { table-layout: fixed; }
+  #playersTable th, #playersTable td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #playersTable th.c, #playersTable td.c { width: 44px; }
+  #playersTable th.rank, #playersTable td.rank { width: 40px; }
+  #playersTable th.name-col, #playersTable td.name { width: 28%; }
   #playersTable tbody tr { cursor: pointer; }
   #playersTable tbody tr.off td:not(.c) { color: var(--ink-3); }
   #playersTable tbody tr.off td.name { text-decoration: line-through; text-decoration-color: var(--ink-3); }
   td.name { font-weight: 500; }
-  td.rank { font-family: var(--mono); font-size: 12px; color: var(--ink-3); width: 36px; }
+  td.rank { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
 
   /* modifica dati */
   .btn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
   #playersTable.editing tbody tr { cursor: default; }
-  #playersTable.editing th, #playersTable.editing td { padding: 0 5px; }
-  #playersTable.editing th.c, #playersTable.editing td.c { min-width: 44px; padding: 0; }
-  #playersTable input.cell { height: 28px; padding: 3px 6px; width: 58px; text-align: right; font-family: var(--mono); font-size: 13px; }
-  #playersTable input.cell.name { width: 150px; text-align: left; font-family: inherit; font-weight: 500; }
+  #playersTable.editing th.c, #playersTable.editing td.c { padding: 0; }
+  #playersTable.editing th, #playersTable.editing td { overflow: visible; text-overflow: clip; }
+  #playersTable input.cell {
+    display: block; width: 100%; max-width: 100%; min-width: 0; height: 28px; padding: 3px 6px;
+    text-align: right; font-family: var(--mono); font-size: 13px;
+  }
+  #playersTable input.cell.name { text-align: left; font-family: inherit; font-weight: 500; }
   #playersTable input.cell[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-tint); }
   #playersTable tfoot td { background: var(--accent-tint); border-top: 1px solid var(--line-strong); height: 46px; }
   #playersTable tfoot td.rank { color: var(--accent); font-weight: 600; }
-  th.del-col, td.del-col { width: 44px; padding: 0 6px; text-align: center; }
+  #playersTable th.del-col, #playersTable td.del-col { width: 36px; max-width: 36px; padding: 0; text-align: center; overflow: visible; }
+  #playersTable th .col-head { display: flex; align-items: center; gap: 2px; min-width: 0; }
+  #playersTable th .col-head .sort { flex: 1; min-width: 0; }
+  #playersTable th .col-head .del { flex-shrink: 0; }
   .del { all: unset; cursor: pointer; width: 28px; height: 28px; display: inline-grid; place-items: center; color: var(--ink-3); font-size: 18px; line-height: 1; }
   .del:hover { color: var(--danger); background: var(--danger-tint); }
   .del:focus-visible { outline: 2px solid var(--accent); }
-  .add { all: unset; cursor: pointer; font-size: 12px; font-weight: 600; line-height: 1; padding: 7px 9px; background: var(--accent); color: var(--accent-ink); }
+  .add-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .add-row input.cell.name { flex: 1; min-width: 0; width: auto; }
+  .add { all: unset; cursor: pointer; flex-shrink: 0; font-size: 12px; font-weight: 600; line-height: 1; padding: 7px 9px; background: var(--accent); color: var(--accent-ink); }
   .add:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .edit-msg { border: 1px solid var(--danger); border-left-width: 4px; background: var(--danger-tint); color: var(--danger);
               padding: 8px 12px; margin: 10px 0 0; white-space: pre-line; font-size: 13px; }
-  .badge { font: 600 10px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 3px 5px;
-           border: 1px solid var(--danger); color: var(--danger); margin-left: 8px; vertical-align: 2px; }
+  .badge { flex-shrink: 0; font: 600 10px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase;
+           padding: 3px 5px; border: 1px solid var(--danger); color: var(--danger); }
   .stale { border: 1px solid var(--ink-3); border-left: 4px solid var(--danger); background: var(--surface); padding: 10px 14px; margin-bottom: 20px; font-size: 13px; }
   .file-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -200,10 +220,11 @@
   .bars { display: flex; gap: 4px; align-items: flex-end; height: 40px; }
   .bars i { display: block; width: 14px; background: var(--ink-2); }
 
+  .weights { table-layout: fixed; }
   .weights td { height: 44px; }
-  .weights td.q { font-weight: 500; width: 160px; }
-  .weights td.r { width: 100%; }
-  .weights td.v { width: 56px; }
+  .weights td.q { font-weight: 500; width: 160px; white-space: normal; overflow-wrap: anywhere; }
+  .weights td.r { width: auto; }
+  .weights td.v { width: 56px; white-space: nowrap; }
 
   /* ---------- summary ---------- */
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); background: var(--surface); margin-bottom: 20px; }
@@ -225,16 +246,20 @@
   .team header h3 { margin: 0; font-size: 15px; }
   .team header .num { color: var(--ink-2); }
   .team ol { list-style: none; margin: 0; padding: 0; counter-reset: p; }
-  .team li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 0 14px; height: 34px; border-bottom: 1px solid var(--line); counter-increment: p; }
+  .team li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 0 14px; height: 34px; border-bottom: 1px solid var(--line); counter-increment: p; }
   .team li:last-child { border-bottom: 0; }
   .team li::before { content: counter(p); font: 11px var(--mono); color: var(--ink-3); }
+  .team li .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .team li .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .team li .num { color: var(--ink-2); }
-  .tag { font: 600 10px/1 var(--mono); letter-spacing: .04em; padding: 3px 5px; border: 1px solid var(--accent); color: var(--accent); margin-left: 8px; vertical-align: 1px; }
+  .tag { flex-shrink: 0; font: 600 10px/1 var(--mono); letter-spacing: .04em; padding: 3px 5px; border: 1px solid var(--accent); color: var(--accent); }
   .team footer { display: flex; justify-content: space-between; padding: 8px 14px; background: var(--sunken); border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); }
 
   td.delta { color: var(--ink-3); }
   td.best { font-weight: 700; }
-  .swatch { display: inline-block; width: 8px; height: 8px; background: var(--tc); margin-right: 8px; vertical-align: 1px; }
+  #avgTable th, #avgTable td { white-space: nowrap; }
+  .team-label { display: inline-flex; align-items: center; gap: 8px; }
+  .swatch { display: inline-block; width: 8px; height: 8px; flex-shrink: 0; background: var(--tc); }
 
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .empty { border: 1px dashed var(--ink-3); padding: 48px 24px; text-align: center; color: var(--ink-2); background: var(--surface); }
@@ -244,6 +269,14 @@
   .toast { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: var(--surface); padding: 10px 16px; font-size: 13px;
            opacity: 0; transform: translateY(6px); transition: opacity .15s, transform .15s; pointer-events: none; z-index: 20; }
   .toast.show { opacity: 1; transform: none; }
+
+  .modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px;
+           background: color-mix(in srgb, var(--ink) 45%, transparent); }
+  .modal[hidden] { display: none !important; }
+  .modal-panel { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line-strong);
+                 color: var(--ink); font: inherit; box-shadow: 0 12px 40px color-mix(in srgb, var(--ink) 18%, transparent); }
+  .modal-panel .body { padding: 20px 20px 8px; font-size: 14px; line-height: 1.45; }
+  .modal-panel .actions { padding: 12px 20px 20px; justify-content: flex-end; }
 
   /* ---------- mobile ---------- */
   @media (max-width: 860px) {
@@ -275,8 +308,8 @@
 <div class="shell">
   <aside class="side">
     <div class="brand">
-      <b>Generatore squadre</b>
-      <span>Squadre equilibrate da tabella qualità</span>
+      <b>Genera le tue squadre</b>
+      <span>Squadre equilibrate partendo da una tabella delle qualità</span>
     </div>
     <div class="side-action">
       <button class="go" id="go" disabled><span id="goLabel">Genera squadre</span><kbd>Ctrl ↵</kbd></button>
@@ -300,7 +333,7 @@
       <div class="page-head">
         <div>
           <h1>Carica dati</h1>
-          <p>Carica la tabella giocatori × qualità. Da qui partono selezione e bilanciamento delle squadre.</p>
+          <p>Carica la tabella giocatori × qualità.</p>
         </div>
       </div>
 
@@ -345,7 +378,7 @@
       <div class="page-head">
         <div>
           <h1>Giocatori</h1>
-          <p>Seleziona chi gioca oggi: solo i giocatori spuntati entrano nelle squadre. Con <strong>Modifica dati</strong> puoi cambiare nomi e valori, aggiungere o eliminare giocatori.</p>
+          <p>Seleziona chi gioca oggi: solo i giocatori spuntati entrano nelle squadre. Con <strong>Modifica dati</strong> puoi cambiare nomi e valori, aggiungere o eliminare giocatori e colonne qualità.</p>
         </div>
       </div>
 
@@ -360,6 +393,8 @@
           <button class="btn" id="allOn">Seleziona tutti</button>
           <button class="btn" id="allOff">Deseleziona tutti</button>
           <button class="btn" id="editToggle" aria-pressed="false">Modifica dati</button>
+          <button class="btn" id="addColumn" type="button" hidden>Aggiungi colonna</button>
+          <button class="btn" id="editCancel" type="button" hidden>Annulla</button>
           <span class="grow"></span>
           <span class="counter"><b id="presentN">0</b> di <b id="totalN">0</b> giocano</span>
         </div>
@@ -380,7 +415,7 @@
       <div class="page-head">
         <div>
           <h1>Impostazioni squadra</h1>
-          <p>Numero di squadre e criteri di bilanciamento. Le modifiche vengono salvate nel browser.</p>
+          <p>Numero di squadre e criteri di bilanciamento.</p>
         </div>
       </div>
 
@@ -445,7 +480,7 @@
 
         <div class="panel">
           <header><h2>Peso delle qualità</h2><button class="btn ghost" id="resetWeights" style="padding:0">Tutti a 1,0</button></header>
-          <table class="weights"><tbody id="weights"></tbody></table>
+          <div class="table-wrap"><table class="weights"><tbody id="weights"></tbody></table></div>
         </div>
       </div>
     </section>
@@ -482,7 +517,7 @@
         </div>
 
         <div class="actions">
-          <button class="btn solid" id="copy">Copia testo per il gruppo</button>
+          <button class="btn solid" id="copy">Copia Squadre</button>
           <button class="btn" id="xlsx">Scarica Excel</button>
           <button class="btn" id="regen">Rigenera</button>
         </div>
@@ -492,6 +527,27 @@
   </main>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="modal" id="confirmDialog" hidden role="dialog" aria-modal="true" aria-labelledby="confirmMessage">
+  <div class="modal-panel">
+    <div class="body" id="confirmMessage"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="confirmCancel">Annulla</button>
+      <button type="button" class="btn solid" id="confirmOk">Continua</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="promptDialog" hidden role="dialog" aria-modal="true" aria-labelledby="promptMessage">
+  <div class="modal-panel">
+    <div class="body">
+      <div id="promptMessage"></div>
+      <input type="text" id="promptInput" autocomplete="off" style="width:100%;margin-top:12px">
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="promptCancel">Annulla</button>
+      <button type="button" class="btn solid" id="promptOk">Aggiungi</button>
+    </div>
+  </div>
+</div>
 
 <!-- Tutto il calcolo avviene nel browser: nessun backend necessario. -->
 <script src="vendor/read-excel-file.min.js"></script>
@@ -509,6 +565,7 @@ const state = {
   table: null,         // { names, qualities, values } validati da TeamEngine: sono i dati di riferimento
   dirty: false,        // modifiche fatte nella pagina e non ancora scaricate
   editing: false,      // pagina Giocatori in modalità modifica
+  editSnapshot: null,  // { table, present, dirty, stale } all'apertura di Modifica dati
   stale: false,        // dati modificati dopo l'ultima generazione
   sheets: null,        // fogli Excel dell'ultima generazione
   players: [],         // = table.names
@@ -562,6 +619,94 @@ const fmtNum = (x) => Number.isInteger(x * 10) ? x.toFixed(1) : x.toFixed(2);
 function showError(msg) { const e = $("error"); e.textContent = msg || ""; e.hidden = !msg; if (msg) window.scrollTo({ top: 0, behavior: "smooth" }); }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); }
 
+function confirmDialog({ message, confirmLabel = "Continua", danger = false } = {}) {
+  const root = $("confirmDialog");
+  const msg = $("confirmMessage");
+  const ok = $("confirmOk");
+  const cancel = $("confirmCancel");
+  msg.textContent = message;
+  ok.textContent = confirmLabel;
+  ok.className = danger ? "btn danger" : "btn solid";
+  root.hidden = false;
+  ok.focus();
+
+  return new Promise((resolve) => {
+    const finish = (value) => {
+      root.hidden = true;
+      root.removeEventListener("click", onRoot);
+      document.removeEventListener("keydown", onKey);
+      ok.removeEventListener("click", onOk);
+      cancel.removeEventListener("click", onCancel);
+      resolve(value);
+    };
+    const onOk = () => finish(true);
+    const onCancel = () => finish(false);
+    const onRoot = (e) => { if (e.target === root) finish(false); };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); finish(false); return; }
+      if (e.key !== "Tab") return;
+      const focusables = [cancel, ok];
+      const i = focusables.indexOf(document.activeElement);
+      e.preventDefault();
+      if (e.shiftKey) focusables[(i <= 0 ? focusables.length : i) - 1].focus();
+      else focusables[(i + 1) % focusables.length].focus();
+    };
+    ok.addEventListener("click", onOk);
+    cancel.addEventListener("click", onCancel);
+    root.addEventListener("click", onRoot);
+    document.addEventListener("keydown", onKey);
+  });
+}
+
+function promptDialog({ message, placeholder = "", confirmLabel = "Ok", initial = "" } = {}) {
+  const root = $("promptDialog");
+  const msg = $("promptMessage");
+  const input = $("promptInput");
+  const ok = $("promptOk");
+  const cancel = $("promptCancel");
+  msg.textContent = message;
+  input.placeholder = placeholder;
+  input.value = initial;
+  ok.textContent = confirmLabel;
+  root.hidden = false;
+  input.focus();
+  input.select();
+
+  return new Promise((resolve) => {
+    const finish = (value) => {
+      root.hidden = true;
+      root.removeEventListener("click", onRoot);
+      document.removeEventListener("keydown", onKey);
+      ok.removeEventListener("click", onOk);
+      cancel.removeEventListener("click", onCancel);
+      input.removeEventListener("keydown", onEnter);
+      resolve(value);
+    };
+    const onOk = () => finish(input.value);
+    const onCancel = () => finish(null);
+    const onRoot = (e) => { if (e.target === root) finish(null); };
+    const onEnter = (e) => { if (e.key === "Enter") { e.preventDefault(); finish(input.value); } };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); finish(null); return; }
+      if (e.key !== "Tab") return;
+      const focusables = [input, cancel, ok];
+      const i = focusables.indexOf(document.activeElement);
+      e.preventDefault();
+      if (e.shiftKey) focusables[(i <= 0 ? focusables.length : i) - 1].focus();
+      else focusables[(i + 1) % focusables.length].focus();
+    };
+    ok.addEventListener("click", onOk);
+    cancel.addEventListener("click", onCancel);
+    input.addEventListener("keydown", onEnter);
+    root.addEventListener("click", onRoot);
+    document.addEventListener("keydown", onKey);
+  });
+}
+
+function cloneTable(t) {
+  return { names: [...t.names], qualities: [...t.qualities], values: t.values.map((r) => [...r]) };
+}
+
 // ---------- motore (public/engine.js) ----------
 // Il calcolo gira in un Web Worker per non bloccare la pagina; se non disponibile, nel thread principale.
 let worker = null, jobId = 0;
@@ -591,15 +736,26 @@ function loadWriter() {
 // ---------- navigazione ----------
 function defaultPage() { return state.table ? "giocatori" : "carica"; }
 function currentPage() { const h = location.hash.slice(1); return PAGES.includes(h) ? h : defaultPage(); }
-function route() {
+let routing = false;
+async function route() {
+  if (routing) return;
   const page = currentPage();
+  if (state.editing && page !== "giocatori") {
+    routing = true;
+    const left = await tryExitEditing({ leavingPage: true });
+    routing = false;
+    if (!left) {
+      if (location.hash !== "#giocatori") location.hash = "giocatori";
+      return;
+    }
+  }
   document.querySelectorAll("[data-page-section]").forEach((s) => { s.hidden = s.id !== `page-${page}`; });
   document.querySelectorAll(".nav a").forEach((a) => {
     if (a.dataset.page === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   window.scrollTo(0, 0);
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => { route(); });
 function go(page) { if (location.hash !== `#${page}`) location.hash = page; else route(); }
 
 // ---------- 01 carica dati ----------
@@ -630,20 +786,23 @@ function renderFileInfo() {
   $("fileName").textContent = state.source; $("fileName").title = state.source;
   $("fileStats").textContent = `${state.players.length} giocatori · ${state.qualities.length} qualità`;
   $("dirtyBadge").hidden = !state.dirty;
-  $("dirtyNote").textContent = state.dirty ? "modifiche salvate solo in questo browser: scaricale per conservarle" : "";
+  $("dirtyNote").textContent = state.dirty ? "modifiche in cache: scaricale per conservarle" : "";
   $("totalN").textContent = state.players.length;
 }
 
 async function loadFile(file) {
   showError("");
-  if (state.dirty && !confirm("Hai modificato i dati senza scaricarli: caricando un altro file le modifiche andranno perse. Continuare?")) return;
+  if (state.dirty && !(await confirmDialog({
+    message: "Hai modificato i dati senza scaricarli: caricando un altro file le modifiche andranno perse. Continuare?",
+    confirmLabel: "Continua",
+  }))) return;
   try {
     const table = await TeamEngine.loadPlayers(file);
     const s = saved();
     const sameFile = (s.sourceName ?? s.fileName) === file.name;
     if (!sameFile) { state.data = null; state.sheets = null; state.stale = false; save({ result: null }); }
     else if (JSON.stringify(table) !== JSON.stringify(state.table)) markStale();   // stesso file, valori cambiati
-    state.dirty = false; state.editing = false;
+    state.dirty = false; state.editing = false; state.editSnapshot = null;
     openTable(table, file.name, sameFile ? s : null);
     saveTable();
     go("giocatori");
@@ -682,12 +841,53 @@ $("dlXlsx").addEventListener("click", async () => {
 
 // ---------- 02 giocatori: selezione e modifica ----------
 function keeperCol() { return $("keeper").value || null; }
-const fmtEdit = (v) => String(+v.toFixed(6));
+const fmtEdit = (v) => (v === null || v === undefined || !Number.isFinite(+v) ? "" : String(+v.toFixed(6)));
+
+function takeEditSnapshot() {
+  state.editSnapshot = {
+    table: cloneTable(state.table),
+    present: [...state.present],
+    dirty: state.dirty,
+    stale: state.stale,
+  };
+}
+
+function restoreEditSnapshot() {
+  const snap = state.editSnapshot;
+  if (!snap) return;
+  setTable(cloneTable(snap.table));
+  state.present = new Set(snap.present);
+  state.dirty = snap.dirty;
+  state.stale = snap.stale;
+  state.editSnapshot = null;
+  state.editing = false;
+  saveTable();
+  renderFileInfo();
+  syncSettingsAfterColumns();
+  $("staleNote").hidden = !state.stale;
+  refresh();
+}
+
+function syncSettingsAfterColumns() {
+  const prev = {
+    ...DEFAULTS,
+    normalizzazione: $("norm")?.value || DEFAULTS.normalizzazione,
+    bonus_uomo_in_piu: Number($("bonus")?.value),
+    peso_equilibrio_qualita: Number($("lam")?.value),
+    tentativi: Number($("tries")?.value),
+    soluzioni: Number($("nSol")?.value),
+    colonna_portiere: keeperCol(),
+    pesi: Object.fromEntries([...document.querySelectorAll("#weights input")].map((i) => [i.dataset.q, Number(i.value)])),
+  };
+  if (prev.colonna_portiere && !state.qualities.includes(prev.colonna_portiere)) prev.colonna_portiere = "";
+  buildSettings(prev);
+  persistSettings();
+}
 
 /** Applica una modifica (vedi TeamEngine.editPlayers); errori di validazione → eccezione. */
 function applyEdit(edit) {
   const before = state.players;
-  const table = TeamEngine.editPlayers(state.table, edit);
+  const table = TeamEngine.editPlayers(state.table, edit, { requireComplete: false });
   if (JSON.stringify(table) === JSON.stringify(state.table)) return false;   // nessun cambiamento reale
   if (edit.op === "rename" && state.present.delete(before[edit.i])) state.present.add(table.names[edit.i]);
   if (edit.op === "add") state.present.add(table.names[table.names.length - 1]);
@@ -695,11 +895,70 @@ function applyEdit(edit) {
   setTable(table);
   state.dirty = true;
   markStale();
-  saveTable(); renderFileInfo(); refresh();
+  if (TeamEngine.isComplete(table)) {
+    editError("");
+    saveTable();
+    if (edit.op === "addColumn" || edit.op === "removeColumn") syncSettingsAfterColumns();
+  }
+  renderFileInfo(); refresh();
   $("presentN").textContent = state.present.size;
   return true;
 }
 function editError(msg) { $("editMsg").textContent = msg || ""; $("editMsg").hidden = !msg; }
+
+function incompleteMessage() {
+  try {
+    TeamEngine.validate(TeamEngine.toRows(state.table));
+    return "";
+  } catch (e) {
+    return e.message || "Completa tutti i valori prima di chiudere le modifiche.";
+  }
+}
+
+/** Esce da Modifica dati se la tabella è completa; altrimenti blocca e, se si lascia la pagina, propone Annulla. */
+async function tryExitEditing({ leavingPage = false } = {}) {
+  if (!state.editing) return true;
+  if (TeamEngine.isComplete(state.table)) {
+    state.editing = false;
+    state.editSnapshot = null;
+    editError("");
+    saveTable();
+    syncSettingsAfterColumns();
+    renderFileInfo();
+    renderPlayers();
+    refresh();
+    return true;
+  }
+  const msg = incompleteMessage();
+  editError(msg);
+  renderPlayers();
+  if (!leavingPage) return false;
+  const discard = await confirmDialog({
+    message: `${msg}\n\nPer lasciare la pagina puoi annullare tutte le modifiche di questa sessione di modifica.`,
+    confirmLabel: "Annulla modifiche",
+    danger: true,
+  });
+  if (!discard) return false;
+  restoreEditSnapshot();
+  editError("");
+  renderPlayers();
+  return true;
+}
+
+async function cancelEditingSession() {
+  if (!state.editing || !state.editSnapshot) return;
+  const changed = JSON.stringify(state.table) !== JSON.stringify(state.editSnapshot.table)
+    || [...state.present].sort().join("\0") !== [...state.editSnapshot.present].sort().join("\0");
+  if (changed && !(await confirmDialog({
+    message: "Annullare tutte le modifiche fatte da quando hai aperto Modifica dati?",
+    confirmLabel: "Annulla modifiche",
+    danger: true,
+  }))) return;
+  restoreEditSnapshot();
+  editError("");
+  renderPlayers();
+  toast("Modifiche annullate");
+}
 
 /** Campo modificabile: salva quando cambia, Invio scende alla riga sotto, Esc annulla. */
 function cellInput(value, label, commit, extraClass = "") {
@@ -730,13 +989,30 @@ function renderPlayers() {
   table.classList.toggle("editing", editing);
   $("editToggle").setAttribute("aria-pressed", String(editing));
   $("editToggle").textContent = editing ? "Fine modifica" : "Modifica dati";
+  $("addColumn").hidden = !editing;
+  $("editCancel").hidden = !editing;
   $("playersNote").textContent = editing
-    ? "Modifica: clic su un valore per cambiarlo (Invio = riga sotto, Esc = annulla). Le modifiche restano in questo browser: per conservarle scaricale da Carica dati."
+    ? "Modifica: clic su un valore per cambiarlo (Invio = riga sotto, Esc = annulla). Puoi aggiungere o eliminare colonne qualità: prima di Fine modifica tutti i valori devono essere numerici. Le modifiche restano in questo browser: per conservarle scaricale da Carica dati."
     : "Clic sull'intestazione per ordinare. Clic su una riga per includere o escludere il giocatore.";
   if (!editing) editError("");
 
   const arrow = (c) => state.sort.col === c ? (state.sort.dir > 0 ? "↑" : "↓") : "";
   const sortBtn = (label, c) => el("button", { class: "sort", onclick: () => setSort(c) }, label, el("span", { class: "arrow" }, arrow(c)));
+  const qualityHead = (q, j) => {
+    const th = el("th", { class: q === keeper ? "keeper" : null, title: q === keeper ? "Colonna portiere" : null });
+    if (!editing) {
+      th.append(sortBtn(q, j + 1));
+      return th;
+    }
+    th.append(el("div", { class: "col-head" },
+      sortBtn(q, j + 1),
+      el("button", {
+        class: "del", type: "button", title: `Elimina colonna ${q}`, "aria-label": `Elimina colonna ${q}`,
+        onclick: (e) => { e.stopPropagation(); removeColumn(j); },
+      }, "×"),
+    ));
+    return th;
+  };
 
   const allOn = state.players.length && state.present.size === state.players.length;
   const master = el("input", { type: "checkbox", "aria-label": "Seleziona tutti", onclick: (e) => { e.stopPropagation(); setAll(!allOn); } });
@@ -746,9 +1022,9 @@ function renderPlayers() {
   table.tHead.replaceChildren(el("tr", {},
     el("th", { class: "c" }, master),
     el("th", { class: "l rank" }, sortBtn("N.", -1)),
-    el("th", { class: "l" }, sortBtn("Nome", 0)),
-    state.qualities.map((q, j) => el("th", { class: q === keeper ? "keeper" : null, title: q === keeper ? "Colonna portiere" : null }, sortBtn(q, j + 1))),
-    editing ? el("th", { class: "del-col", "aria-label": "Elimina" }) : null,
+    el("th", { class: "l name-col" }, sortBtn("Nome", 0)),
+    state.qualities.map((q, j) => qualityHead(q, j)),
+    el("th", { class: "del-col", "aria-label": editing ? "Elimina" : null, "aria-hidden": editing ? null : "true" }),
   ));
 
   let rows = state.players.map((name, i) => ({ name, i }));
@@ -756,7 +1032,7 @@ function renderPlayers() {
   if (f) rows = rows.filter((r) => r.name.toLowerCase().includes(f));
   const { col, dir } = state.sort;
   if (col === 0) rows.sort((a, b) => dir * a.name.localeCompare(b.name, "it"));
-  else if (col > 0) rows.sort((a, b) => dir * (state.values[a.i][col - 1] - state.values[b.i][col - 1]));
+  else if (col > 0) rows.sort((a, b) => dir * ((state.values[a.i][col - 1] ?? -Infinity) - (state.values[b.i][col - 1] ?? -Infinity)));
   else if (dir < 0) rows.reverse();
 
   const body = rows.map(({ name, i }) => {
@@ -764,28 +1040,32 @@ function renderPlayers() {
     const cb = el("input", { type: "checkbox", "aria-label": `${name} gioca` });
     cb.checked = on;
     cb.addEventListener("click", (e) => { e.stopPropagation(); toggle(state.players[i]); });
+    const del = editing
+      ? el("td", { class: "del-col" }, el("button", {
+          class: "del", type: "button", title: "Elimina giocatore", "aria-label": `Elimina ${name}`,
+          onclick: () => removePlayer(i),
+        }, "×"))
+      : el("td", { class: "del-col", "aria-hidden": "true" });
     if (!editing) {
       return el("tr", { class: on ? null : "off", onclick: () => toggle(state.players[i]) },
         el("td", { class: "c" }, cb),
         el("td", { class: "l rank" }, String(i + 1)),
-        el("td", { class: "l name" }, name),
+        el("td", { class: "l name", title: name }, name),
         state.values[i].map((v) => el("td", { class: "num" }, Number.isFinite(v) ? fmtNum(v) : "–")),
+        del,
       );
     }
     const nameIn = cellInput(name, "Nome", (v) => { applyEdit({ op: "rename", i, name: v }); return state.players[i]; }, "name");
     return el("tr", { class: on ? null : "off" },
       el("td", { class: "c" }, cb),
       el("td", { class: "l rank" }, String(i + 1)),
-      el("td", { class: "l" }, nameIn),
+      el("td", { class: "l name" }, nameIn),
       state.values[i].map((v, j) => el("td", {}, cellInput(fmtEdit(v), `${state.qualities[j]} di ${name}`,
         (val) => { applyEdit({ op: "set", i, j, value: val }); return fmtEdit(state.values[i][j]); }))),
-      el("td", { class: "del-col" }, el("button", {
-        class: "del", type: "button", title: "Elimina giocatore", "aria-label": `Elimina ${name}`,
-        onclick: () => removePlayer(i),
-      }, "×")),
+      del,
     );
   });
-  if (!body.length) body.push(el("tr", {}, el("td", { class: "l", colspan: state.qualities.length + 3 + (editing ? 1 : 0), style: "color:var(--ink-3)" }, "Nessun giocatore corrisponde alla ricerca.")));
+  if (!body.length) body.push(el("tr", {}, el("td", { class: "l", colspan: state.qualities.length + 4, style: "color:var(--ink-3)" }, "Nessun giocatore corrisponde alla ricerca.")));
   table.tBodies[0].replaceChildren(...body);
   table.tFoot.replaceChildren(...(editing ? [addRow()] : []));
   $("presentN").textContent = state.present.size;
@@ -809,20 +1089,68 @@ function addRow() {
   return el("tr", {},
     el("td", { class: "c" }),
     el("td", { class: "l rank" }, "+"),
-    el("td", { class: "l" }, name),
+    el("td", { class: "l name" }, el("div", { class: "add-row" }, name, el("button", { class: "add", type: "button", onclick: submit }, "Aggiungi"))),
     vals.map((v) => el("td", {}, v)),
-    el("td", { class: "del-col" }, el("button", { class: "add", type: "button", onclick: submit }, "Aggiungi")),
+    el("td", { class: "del-col", "aria-hidden": "true" }),
   );
 }
 
-function removePlayer(i) {
+async function removePlayer(i) {
   const name = state.players[i];
-  if (!confirm(`Eliminare ${name} dalla tabella?`)) return;
+  if (!(await confirmDialog({
+    message: `Eliminare ${name} dalla tabella?`,
+    confirmLabel: "Elimina",
+    danger: true,
+  }))) return;
   try { applyEdit({ op: "remove", i }); editError(""); renderPlayers(); toast(`${name} eliminato`); }
   catch (e) { editError(e.message); }
 }
 
-$("editToggle").addEventListener("click", () => { state.editing = !state.editing; renderPlayers(); });
+async function removeColumn(j) {
+  const q = state.qualities[j];
+  if (!(await confirmDialog({
+    message: `Eliminare la colonna «${q}»? Tutti i valori di questa qualità saranno persi.`,
+    confirmLabel: "Elimina",
+    danger: true,
+  }))) return;
+  try {
+    applyEdit({ op: "removeColumn", j });
+    if (state.sort.col === j + 1) state.sort = { col: -1, dir: 1 };
+    else if (state.sort.col > j + 1) state.sort = { ...state.sort, col: state.sort.col - 1 };
+    editError("");
+    renderPlayers();
+    toast(`Colonna ${q} eliminata`);
+  } catch (e) { editError(e.message); }
+}
+
+async function addColumn() {
+  const name = await promptDialog({
+    message: "Nome colonna",
+    placeholder: "es. Velocità",
+    confirmLabel: "Aggiungi",
+  });
+  if (name === null) return;
+  try {
+    applyEdit({ op: "addColumn", name });
+    editError("Compila i valori della nuova colonna prima di Fine modifica.");
+    renderPlayers();
+    toast(`Colonna ${state.qualities[state.qualities.length - 1]} aggiunta`);
+    $("playersTable").querySelector("tbody tr td:nth-last-child(2) input.cell")?.focus();
+  } catch (e) { editError(e.message); }
+}
+
+$("editToggle").addEventListener("click", async () => {
+  if (!state.editing) {
+    takeEditSnapshot();
+    state.editing = true;
+    editError("");
+    renderPlayers();
+    return;
+  }
+  await tryExitEditing();
+});
+$("editCancel").addEventListener("click", () => cancelEditingSession());
+$("addColumn").addEventListener("click", () => addColumn());
 
 function setSort(c) {
   if (state.sort.col === c) state.sort.dir *= -1;
@@ -846,7 +1174,8 @@ $("search").addEventListener("input", (e) => { state.filter = e.target.value; re
 function buildSettings(prev) {
   const sel = $("keeper");
   sel.replaceChildren(el("option", { value: "" }, "Nessuna"), ...state.qualities.map((q) => el("option", { value: q }, q)));
-  sel.value = prev && "colonna_portiere" in prev ? (prev.colonna_portiere || "") : (state.keeperHint || "");
+  const wantKeeper = prev && "colonna_portiere" in prev ? (prev.colonna_portiere || "") : (state.keeperHint || "");
+  sel.value = state.qualities.includes(wantKeeper) ? wantKeeper : "";
   const p = { ...DEFAULTS, ...(prev || {}) };
   $("norm").value = p.normalizzazione;
   $("bonus").value = p.bonus_uomo_in_piu;
@@ -912,11 +1241,13 @@ function refresh() {
   $("navFile").textContent = loaded ? (fileLabel.length > 14 ? fileLabel.slice(0, 12) + "…" : fileLabel) : "";
   $("navFile").title = fileLabel;
   $("navPlayers").textContent = loaded ? `${n}/${state.players.length}` : "";
-  $("navTeams").textContent = loaded ? `${k} sq.` : "";
+  $("navTeams").textContent = loaded ? `${k} squadre` : "";
   $("navSummary").textContent = state.data ? `${state.data.soluzioni.length} sol.` : "";
 
+  const incomplete = loaded && !TeamEngine.isComplete(state.table);
   let msg = "", warn = false, ok = false;
   if (!loaded) msg = "Carica i dati per iniziare.";
+  else if (incomplete) { msg = "Completa i valori in Modifica dati prima di generare."; warn = true; }
   else if (n < k) { msg = `Servono almeno ${k} giocatori selezionati.`; warn = true; }
   else { msg = `${n} giocatori · ${sizesText(n, k)}`; ok = true; }
   $("status").textContent = msg; $("status").classList.toggle("warn", warn);
@@ -1008,7 +1339,10 @@ function renderSummary() {
     return el("article", { class: "team", style: `--tc:${tc}` },
       el("header", {}, el("h3", {}, t.nome), el("span", { class: "num" }, `forza ${fmtSigned(t.forza)}`)),
       el("ol", {}, players.map((g) => el("li", {},
-        el("span", {}, g.nome, g.portiere ? el("span", { class: "tag", title: "Portiere" }, "POR") : null),
+        el("span", { class: "who" },
+          el("span", { class: "pname", title: g.nome }, g.nome),
+          g.portiere ? el("span", { class: "tag", title: "Portiere" }, "POR") : null,
+        ),
         el("span", { class: "num" }, fmtSigned(g.forza)),
       ))),
       el("footer", {}, el("span", {}, `${t.giocatori.length} giocatori`), el("span", { class: "num" }, `media ${fmtSigned(t.giocatori.reduce((a, g) => a + g.forza, 0) / t.giocatori.length)}`)),
@@ -1019,7 +1353,7 @@ function renderSummary() {
   tbl.replaceChildren(
     el("thead", {}, el("tr", {},
       el("th", { class: "l" }, "Qualità"),
-      sol.squadre.map((t, i) => el("th", {}, el("span", { class: "swatch", style: `--tc:var(${TEAM_COLORS[i % TEAM_COLORS.length]})` }), t.nome)),
+      sol.squadre.map((t, i) => el("th", {}, el("span", { class: "team-label" }, el("span", { class: "swatch", style: `--tc:var(${TEAM_COLORS[i % TEAM_COLORS.length]})` }), t.nome))),
       el("th", {}, "Δ"),
     )),
     el("tbody", {}, d.qualita.map((q) => {
@@ -1041,7 +1375,7 @@ $("copy").addEventListener("click", async () => {
     `*${t.nome}* (${t.giocatori.length})\n` + t.giocatori.map((g) => `- ${g.nome}${g.portiere ? " (portiere)" : ""}`).join("\n")
   ).join("\n\n");
   try { await navigator.clipboard.writeText(text); toast("Squadre copiate negli appunti"); }
-  catch { prompt("Copia il testo:", text); }
+  catch { toast("Impossibile copiare negli appunti"); }
 });
 
 $("xlsx").addEventListener("click", async () => {
