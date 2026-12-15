@@ -20,15 +20,15 @@ File di esempio: `esempi/giocatori.csv`.
 ## Installazione
 
 ```bash
-pip install -e .
+uv sync
 ```
 
 ## Uso
 
 ```bash
-team-gen esempi/giocatori.csv --squadre 2
-team-gen esempi/giocatori.csv -k 3 -c esempi/config.yaml -o squadre.xlsx
-team-gen giocatori.xlsx -k 2 --presenti "Marco,Beppe,Leonardo,..."   # oppure un file con un nome per riga
+uv run team-gen esempi/giocatori.csv --squadre 2
+uv run team-gen esempi/giocatori.csv -k 3 -c esempi/config.yaml -o squadre.xlsx
+uv run team-gen giocatori.xlsx -k 2 --presenti "Marco,Beppe,Leonardo,..."   # oppure un file con un nome per riga
 ```
 
 Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risultato riproducibile), `-o/--output` (salva anche in Excel).
@@ -48,8 +48,8 @@ Il file e le scelte restano salvati nel browser di chi usa la pagina (nessun dat
 ### In locale
 
 ```bash
-pip install -e ".[web]"
-uvicorn api.index:app --reload
+uv sync --extra web
+uv run uvicorn api.index:app --reload
 ```
 
 poi apri http://127.0.0.1:8000.
@@ -81,6 +81,6 @@ Tutti i parametri sono descritti in [`esempi/config.yaml`](esempi/config.yaml).
 ## Test
 
 ```bash
-pip install -e ".[dev]"
-pytest            # include i test dell'API web
+uv sync --extra dev
+uv run pytest            # include i test dell'API web
 ```
