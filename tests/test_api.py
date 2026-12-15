@@ -21,6 +21,8 @@ def test_giocatori():
     assert r.status_code == 200
     data = r.json()
     assert len(data["giocatori"]) == 22
+    assert len(data["valori"]) == 22
+    assert all(len(r) == len(data["qualita"]) for r in data["valori"])
     assert data["colonna_portiere_suggerita"] == "Porta"
 
 

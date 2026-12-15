@@ -102,6 +102,7 @@ async def giocatori(file: UploadFile = File(...)):
     return {
         "giocatori": list(players.index),
         "qualita": list(players.columns),
+        "valori": [[round(float(x), 2) for x in row] for row in players.to_numpy()],
         "colonna_portiere_suggerita": portiere,
     }
 

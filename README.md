@@ -36,8 +36,13 @@ Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risult
 ## Interfaccia web
 
 Pagina unica (`public/index.html`) + API Python (`api/index.py`, FastAPI) che usa lo stesso codice della CLI.
-Dal telefono: carichi il file, tocchi chi gioca, scegli il numero di squadre, **Genera**.
-Puoi vedere le alternative, rigenerare, copiare le squadre per WhatsApp o scaricarle in Excel.
+Menu laterale con tre pagine (su telefono diventa una barra in alto):
+
+- **Giocatori**: tabella giocatori × qualità (ordinabile, con ricerca) dove si spunta chi gioca;
+- **Impostazioni squadra**: numero di squadre, colonna portiere, bilanciamento e pesi delle qualità;
+- **Riepilogo**: squadre generate, indicatori di equilibrio, medie per qualità, alternative, copia testo ed export Excel.
+
+Il pulsante **Genera squadre** è sempre visibile in fondo al menu (`Ctrl+Invio` da tastiera).
 Il file e le scelte restano salvati nel browser di chi usa la pagina (nessun dato salvato sul server).
 
 ### In locale
