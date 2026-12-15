@@ -1,4 +1,7 @@
-"""API web del generatore di squadre (funzione serverless Python su Vercel).
+"""API web del generatore di squadre, per prove locali.
+
+Il sito pubblicato su Vercel non la usa: il calcolo avviene nel browser (public/engine.js)
+e `.vercelignore` esclude questa cartella dal deploy.
 
 In locale:  uvicorn api.index:app --reload   →  http://127.0.0.1:8000
 """
@@ -150,6 +153,6 @@ async def excel(file: UploadFile = File(...), params: str = Form("{}")):
     )
 
 
-# In locale serve anche la pagina; su Vercel la cartella public/ è servita dalla CDN.
+# Serve anche la pagina statica (che fa i calcoli da sola nel browser).
 if (ROOT / "public").is_dir():
     app.mount("/", StaticFiles(directory=ROOT / "public", html=True), name="public")

@@ -429,6 +429,9 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<!-- Tutto il calcolo avviene nel browser: nessun backend necessario. -->
+<script src="vendor/read-excel-file.min.js"></script>
+<script src="engine.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const STORE = "team-gen-v2";
@@ -439,6 +442,8 @@ const PAGES = ["giocatori", "impostazioni", "riepilogo"];
 
 const state = {
   file: null,
+  table: null,         // { names, qualities, values } validati da TeamEngine
+  sheets: null,        // fogli Excel dell'ultima generazione
   players: [],
   qualities: [],
   values: [],          // valori[i][j] = qualità j del giocatore i
@@ -489,17 +494,30 @@ const fmtNum = (x) => Number.isInteger(x * 10) ? x.toFixed(1) : x.toFixed(2);
 function showError(msg) { const e = $("error"); e.textContent = msg || ""; e.hidden = !msg; if (msg) window.scrollTo({ top: 0, behavior: "smooth" }); }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); }
 
-async function api(path, { file, params, raw = false }) {
-  const fd = new FormData();
-  fd.append("file", file, file.name);
-  if (params) fd.append("params", JSON.stringify(params));
-  const res = await fetch(path, { method: "POST", body: fd });
-  if (!res.ok) {
-    let msg = `Errore del server (${res.status})`;
-    try { const j = await res.json(); msg = j.errore || j.detail?.[0]?.msg || msg; } catch {}
-    throw new Error(msg);
-  }
-  return raw ? res.blob() : res.json();
+// ---------- motore (public/engine.js) ----------
+// Il calcolo gira in un Web Worker per non bloccare la pagina; se non disponibile, nel thread principale.
+let worker = null, jobId = 0;
+const jobs = new Map();
+try {
+  worker = new Worker("worker.js");
+  worker.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); j && (data.error ? j.reject(new Error(data.error)) : j.resolve(data)); };
+  worker.onerror = (e) => { e.preventDefault(); worker = null; for (const j of jobs.values()) j.reject(new Error("Errore nel calcolo.")); jobs.clear(); };
+} catch { worker = null; }
+
+function calcola(params) {
+  const players = state.table;
+  if (worker) return new Promise((resolve, reject) => { const id = ++jobId; jobs.set(id, { resolve, reject }); worker.postMessage({ id, players, params }); });
+  return new Promise((resolve) => setTimeout(resolve, 20)).then(() => {   // lascia ridisegnare la pagina
+    const out = TeamEngine.calcola(players, params);
+    return { response: TeamEngine.toResponse(out), sheets: TeamEngine.excelSheets(out) };
+  });
+}
+
+let writerLoaded = null;
+function loadWriter() {
+  return writerLoaded ??= new Promise((resolve, reject) => {
+    document.head.append(el("script", { src: "vendor/write-excel-file.min.js", onload: resolve, onerror: () => { writerLoaded = null; reject(new Error("Impossibile caricare il modulo Excel.")); } }));
+  });
 }
 
 // ---------- navigazione ----------
@@ -519,8 +537,9 @@ function go(page) { if (location.hash !== `#${page}`) location.hash = page; else
 async function loadFile(file, { restoring = false } = {}) {
   showError("");
   try {
-    const info = await api("/api/giocatori", { file });
-    state.file = file;
+    const table = await TeamEngine.loadPlayers(file);
+    const info = TeamEngine.describePlayers(table);
+    state.file = file; state.table = table;
     state.players = info.giocatori;
     state.qualities = info.qualita;
     state.values = info.valori || info.giocatori.map(() => info.qualita.map(() => NaN));
@@ -530,7 +549,7 @@ async function loadFile(file, { restoring = false } = {}) {
     const sameFile = restoring || s.fileName === file.name;
     const prev = sameFile && Array.isArray(s.present) ? s.present.filter((p) => info.giocatori.includes(p)) : null;
     state.present = new Set(prev && prev.length ? prev : info.giocatori);
-    if (!sameFile) { state.data = null; save({ result: null }); }
+    if (!sameFile) { state.data = null; state.sheets = null; save({ result: null }); }
 
     $("fileName").textContent = file.name; $("fileName").title = file.name;
     $("fileLine").hidden = false;
@@ -544,7 +563,7 @@ async function loadFile(file, { restoring = false } = {}) {
   } catch (e) {
     showError(e.message);
   }
-  renderSummary();
+  renderSummary(); refresh();
 }
 
 $("fileInput").addEventListener("change", (e) => e.target.files[0] && loadFile(e.target.files[0]));
@@ -553,7 +572,7 @@ const drop = $("drop");
 ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]));
 $("useExample").addEventListener("click", async () => {
-  const res = await fetch("/api/esempio");
+  const res = await fetch("giocatori-esempio.csv");
   if (!res.ok) return showError("Impossibile scaricare il file di esempio.");
   loadFile(new File([await res.blob()], "giocatori-esempio.csv"));
 });
@@ -722,7 +741,8 @@ async function generate() {
       seed: Math.floor(Math.random() * 2 ** 31),
     };
     persistSettings();
-    state.data = await api("/api/squadre", { file: state.file, params: p });
+    const out = await calcola(p);
+    state.data = out.response; state.sheets = out.sheets;
     state.lastParams = p; state.sol = 0; state.generatedAt = new Date();
     save({ result: { data: state.data, params: p, at: state.generatedAt.toISOString() } });
     renderSummary();
@@ -808,7 +828,9 @@ $("copy").addEventListener("click", async () => {
 
 $("xlsx").addEventListener("click", async () => {
   try {
-    const blob = await api("/api/excel", { file: state.file, params: state.lastParams, raw: true });
+    if (!state.sheets) state.sheets = (await calcola(state.lastParams)).sheets;   // risultato ripristinato: stesso seed, stesse squadre
+    await loadWriter();
+    const blob = await writeXlsxFile(state.sheets).toBlob();
     const a = el("a", { href: URL.createObjectURL(blob), download: "squadre.xlsx" }); a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   } catch (e) { showError(e.message); }
