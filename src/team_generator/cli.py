@@ -5,11 +5,10 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .balancer import balance
 from .config import load_config
+from .core import genera
 from .loader import InputError, filter_presenti, load_players, parse_presenti
-from .report import build_views, format_text, write_excel
-from .scoring import normalize, overall, weights_vector
+from .report import format_text, write_excel
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,44 +37,15 @@ def run(args: argparse.Namespace) -> str:
     players = load_players(args.file)
     if args.presenti:
         players = filter_presenti(players, parse_presenti(args.presenti))
-    qualita = list(players.columns)
-    config.validate(qualita)
 
-    if args.squadre < 2:
-        raise InputError("Servono almeno 2 squadre.")
-    if len(players) < args.squadre:
-        raise InputError(f"Troppo pochi giocatori ({len(players)}) per {args.squadre} squadre.")
+    results = genera(players, args.squadre, config, n_soluzioni=args.soluzioni, seed=args.seed)
 
-    Z = normalize(players, config.normalizzazione)
-    ov = overall(Z, config)
-
-    keepers_mask = None
-    keepers: set[str] = set()
-    if config.colonna_portiere:
-        top = players[config.colonna_portiere].sort_values(ascending=False, kind="stable")
-        keepers = set(top.index[: args.squadre])
-        keepers_mask = players.index.isin(keepers)
-
-    solutions = balance(
-        Z.to_numpy(),
-        ov.to_numpy(),
-        args.squadre,
-        weights_vector(qualita, config),
-        lam=config.peso_equilibrio_qualita,
-        bonus=config.bonus_uomo_in_piu,
-        keepers=keepers_mask,
-        restarts=config.tentativi,
-        n_solutions=args.soluzioni,
-        seed=args.seed,
-    )
-
-    all_views = [build_views(sol, players, ov, keepers) for sol in solutions]
     blocks = [
         format_text(views, players, f"Soluzione {i} (squilibrio {sol.objective:.3f})")
-        for i, (sol, views) in enumerate(zip(solutions, all_views), start=1)
+        for i, (sol, views) in enumerate(results, start=1)
     ]
     if args.output:
-        write_excel(args.output, all_views, players)
+        write_excel(args.output, [views for _, views in results], players)
         blocks.append(f"\nSalvato in {args.output}")
     return "\n\n".join(blocks)
 

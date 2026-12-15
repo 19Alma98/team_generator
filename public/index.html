@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generatore di squadre</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<style>
+  :root {
+    --bg: #f4f6f3; --card: #fff; --text: #17201a; --muted: #5d6b62; --line: #dfe5e0;
+    --accent: #1f7a45; --accent-soft: #e3f2e8; --danger: #b3261e; --danger-soft: #fbe9e7;
+    --team-a: #1f7a45; --team-b: #2b5fb4; --team-c: #b4622b; --team-d: #8a3fa8; --team-e: #a8913f;
+    --radius: 14px; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101512; --card: #182019; --text: #e8eee9; --muted: #9aa89f; --line: #2b362e;
+      --accent: #4cc27d; --accent-soft: #1d3326; --danger: #ff8a80; --danger-soft: #3a1f1d;
+      --team-a: #4cc27d; --team-b: #6c9cf0; --team-c: #e0955e; --team-d: #c27ee0; --team-e: #d9c56b;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 8px 0 2px; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+          background: var(--accent); color: var(--card); font-size: .8rem; font-weight: 700; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  button, .btn { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text);
+           padding: 9px 14px; border-radius: 10px; cursor: pointer; text-decoration: none; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+  .primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .big { width: 100%; padding: 14px; font-size: 1.05rem; }
+  .link { border: none; background: none; color: var(--accent); padding: 4px 6px; text-decoration: underline; }
+
+  .drop { border: 2px dashed var(--line); border-radius: var(--radius); padding: 22px; text-align: center; cursor: pointer; }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop input { display: none; }
+  .file-ok { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+  .file-ok strong { overflow-wrap: anywhere; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { border-radius: 999px; padding: 7px 12px; font-size: .92rem; border: 1px solid var(--line); background: var(--card); }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 600; }
+  .chip[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .stepper button { border: none; border-radius: 0; width: 44px; font-size: 1.2rem; padding: 8px 0; }
+  .stepper output { min-width: 44px; text-align: center; font-weight: 700; font-size: 1.1rem; }
+
+  details summary { cursor: pointer; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 22px; margin-top: 14px; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: .92rem; }
+  label.field small { color: var(--muted); }
+  select, input[type=number] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .weight { display: grid; grid-template-columns: 1fr 2fr 2.5em; align-items: center; gap: 10px; font-size: .92rem; }
+  .weight span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .error { background: var(--danger-soft); color: var(--danger); border-radius: 10px; padding: 12px 14px; white-space: pre-line; margin-bottom: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--card); border-color: var(--accent); }
+  .teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .team { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .team header { padding: 10px 12px; color: #fff; display: flex; justify-content: space-between; align-items: baseline; }
+  .team header b { font-size: 1.05rem; }
+  .team ol { list-style: none; margin: 0; padding: 6px 0; }
+  .team li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 12px; }
+  .team li .f { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .9rem; }
+  .badge { font-size: .72rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+  .table-wrap { overflow-x: auto; margin-top: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { color: var(--muted); font-weight: 600; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .spinner { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>⚽ Generatore di squadre</h1>
+  <p class="sub">Carica la tabella giocatori × qualità, scegli chi gioca e ottieni squadre equilibrate.</p>
+
+  <!-- 1. File -->
+  <section class="card">
+    <h2><span class="step">1</span> Tabella dei giocatori</h2>
+    <div id="fileEmpty">
+      <label class="drop" id="drop">
+        <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv,.txt">
+        <div><strong>Trascina qui il file</strong> o tocca per sceglierlo</div>
+        <div class="muted">.xlsx o .csv — prima colonna il nome, poi una colonna per qualità</div>
+      </label>
+      <p class="muted" style="margin:10px 0 0">Non hai un file? <button class="link" id="useExample">Prova con quello di esempio</button></p>
+    </div>
+    <div id="fileLoaded" class="file-ok" hidden>
+      <span>📄</span>
+      <div style="flex:1"><strong id="fileName"></strong><div class="muted" id="fileInfo"></div></div>
+      <button id="changeFile">Cambia</button>
+    </div>
+  </section>
+
+  <div id="error" class="error" role="alert" hidden></div>
+
+  <div id="setup" hidden>
+    <!-- 2. Presenti -->
+    <section class="card">
+      <h2><span class="step">2</span> Chi gioca?</h2>
+      <div class="row" style="justify-content:space-between">
+        <span id="presentCount" class="muted"></span>
+        <span><button class="link" id="allOn">Tutti</button><button class="link" id="allOff">Nessuno</button></span>
+      </div>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <!-- 3. Squadre -->
+    <section class="card">
+      <h2><span class="step">3</span> Quante squadre?</h2>
+      <div class="row">
+        <div class="stepper">
+          <button id="kMinus" aria-label="Meno squadre">−</button>
+          <output id="kOut">2</output>
+          <button id="kPlus" aria-label="Più squadre">+</button>
+        </div>
+        <span id="sizes" class="muted"></span>
+      </div>
+
+      <details style="margin-top:18px">
+        <summary>Impostazioni avanzate</summary>
+        <div class="grid">
+          <label class="field">Colonna portiere
+            <select id="keeper"></select>
+            <small>I migliori in questa colonna vanno uno per squadra.</small>
+          </label>
+          <label class="field">Alternative da mostrare
+            <input type="number" id="nSol" min="1" max="10" value="3">
+          </label>
+          <label class="field">Normalizzazione
+            <select id="norm">
+              <option value="zscore">z-score (consigliata)</option>
+              <option value="minmax">min-max</option>
+              <option value="nessuna">nessuna</option>
+            </select>
+            <small>Porta tutte le qualità sulla stessa scala.</small>
+          </label>
+          <label class="field">Vantaggio uomo in più: <b id="bonusVal"></b>
+            <input type="range" id="bonus" min="0" max="1" step="0.05" value="0.2">
+            <small>Quanto vale un giocatore in più quando le squadre sono dispari.</small>
+          </label>
+          <label class="field">Equilibrio qualità per qualità: <b id="lamVal"></b>
+            <input type="range" id="lam" min="0" max="2" step="0.1" value="0.5">
+            <small>0 = conta solo la forza totale; alto = ogni qualità bilanciata.</small>
+          </label>
+          <label class="field">Tentativi di ricerca
+            <input type="number" id="tries" min="1" max="2000" value="200">
+            <small>Più alto = più accurato, più lento.</small>
+          </label>
+        </div>
+        <h3 style="font-size:.95rem;margin:20px 0 8px">Peso delle qualità</h3>
+        <div id="weights" style="display:grid;gap:8px"></div>
+        <button class="link" id="resetWeights" style="margin-top:8px;padding-left:0">Rimetti tutti a 1</button>
+      </details>
+    </section>
+
+    <button class="primary big" id="go">Genera squadre</button>
+  </div>
+
+  <!-- Risultati -->
+  <section class="card" id="results" hidden style="margin-top:16px">
+    <h2>Risultato</h2>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <p class="muted" id="solInfo" style="margin-top:0"></p>
+    <div class="teams" id="teams"></div>
+    <details style="margin-top:14px">
+      <summary>Medie per qualità</summary>
+      <div class="table-wrap"><table id="avgTable"></table></div>
+    </details>
+    <div class="actions">
+      <button class="primary" id="copy">📋 Copia per WhatsApp</button>
+      <button id="regen">🔄 Rigenera</button>
+      <button id="xlsx">⬇️ Scarica Excel</button>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STORE = "team-gen-v1";
+const TEAM_COLORS = ["--team-a", "--team-b", "--team-c", "--team-d", "--team-e"];
+
+const state = {
+  file: null,         // File / Blob con nome
+  players: [],
+  qualities: [],
+  present: new Set(),
+  k: 2,
+  data: null,
+  sol: 0,
+};
+
+// ---------- persistenza (file e scelte restano nel browser di chi usa la pagina) ----------
+function saved() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }
+function save(patch) { try { localStorage.setItem(STORE, JSON.stringify({ ...saved(), ...patch })); } catch {} }
+
+async function fileToB64(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64ToFile(b64, name) {
+  const bin = atob(b64); const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return new File([buf], name);
+}
+
+// ---------- UI helpers ----------
+function showError(msg) { const e = $("error"); e.textContent = msg; e.hidden = !msg; if (msg) e.scrollIntoView({ behavior: "smooth", block: "center" }); }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
+function fmt(x) { return (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2); }
+
+async function api(path, { file, params, raw = false }) {
+  const fd = new FormData();
+  fd.append("file", file, file.name);
+  if (params) fd.append("params", JSON.stringify(params));
+  const res = await fetch(path, { method: "POST", body: fd });
+  if (!res.ok) {
+    let msg = `Errore del server (${res.status})`;
+    try { const j = await res.json(); msg = j.errore || j.detail?.[0]?.msg || msg; } catch {}
+    throw new Error(msg);
+  }
+  return raw ? res.blob() : res.json();
+}
+
+// ---------- 1. file ----------
+async function loadFile(file, { restoring = false } = {}) {
+  showError("");
+  try {
+    const info = await api("/api/giocatori", { file });
+    state.file = file;
+    state.players = info.giocatori;
+    state.qualities = info.qualita;
+    $("fileName").textContent = file.name;
+    $("fileInfo").textContent = `${info.giocatori.length} giocatori · ${info.qualita.length} qualità (${info.qualita.join(", ")})`;
+    $("fileEmpty").hidden = true; $("fileLoaded").hidden = false; $("setup").hidden = false;
+    $("results").hidden = true;
+
+    const s = saved();
+    const sameFile = restoring || s.fileName === file.name;
+    const prevPresent = sameFile && Array.isArray(s.present) ? s.present.filter((p) => info.giocatori.includes(p)) : null;
+    state.present = new Set(prevPresent && prevPresent.length ? prevPresent : info.giocatori);
+    buildSettings(info, sameFile ? s.settings : null);
+    renderChips();
+    if (!restoring && file.size < 1_500_000) save({ fileName: file.name, fileB64: await fileToB64(file), present: [...state.present] });
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+$("fileInput").addEventListener("change", (e) => e.target.files[0] && loadFile(e.target.files[0]));
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]));
+$("useExample").addEventListener("click", async () => {
+  const res = await fetch("/api/esempio");
+  if (!res.ok) return showError("Impossibile scaricare il file di esempio.");
+  loadFile(new File([await res.blob()], "giocatori-esempio.csv"));
+});
+$("changeFile").addEventListener("click", () => { $("fileInput").value = ""; $("fileInput").click(); });
+
+// ---------- 2. presenti ----------
+function renderChips() {
+  const box = $("chips"); box.innerHTML = "";
+  for (const name of state.players) {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = name; b.setAttribute("aria-pressed", state.present.has(name));
+    b.addEventListener("click", () => {
+      state.present.has(name) ? state.present.delete(name) : state.present.add(name);
+      b.setAttribute("aria-pressed", state.present.has(name)); updateCounts();
+    });
+    box.appendChild(b);
+  }
+  updateCounts();
+}
+$("allOn").addEventListener("click", () => { state.present = new Set(state.players); renderChips(); });
+$("allOff").addEventListener("click", () => { state.present = new Set(); renderChips(); });
+
+function updateCounts() {
+  const n = state.present.size, k = state.k;
+  $("presentCount").textContent = `${n} su ${state.players.length} presenti`;
+  $("kOut").textContent = k;
+  $("kMinus").disabled = k <= 2;
+  $("kPlus").disabled = k >= Math.min(20, Math.max(2, n));
+  if (n < k) { $("sizes").textContent = `servono almeno ${k} giocatori`; $("go").disabled = true; }
+  else {
+    const base = Math.floor(n / k), extra = n % k;
+    $("sizes").textContent = extra === 0 ? `${k} squadre da ${base}` :
+      `${extra} da ${base + 1} e ${k - extra} da ${base}`;
+    $("go").disabled = false;
+  }
+  save({ present: [...state.present], k });
+}
+
+// ---------- 3. squadre e impostazioni ----------
+$("kMinus").addEventListener("click", () => { state.k = Math.max(2, state.k - 1); updateCounts(); });
+$("kPlus").addEventListener("click", () => { state.k += 1; updateCounts(); });
+
+function buildSettings(info, prev) {
+  const sel = $("keeper");
+  sel.innerHTML = `<option value="">— nessuna —</option>` + info.qualita.map((q) => `<option></option>`).join("");
+  info.qualita.forEach((q, i) => { sel.options[i + 1].value = q; sel.options[i + 1].textContent = q; });
+  sel.value = prev && "colonna_portiere" in prev ? (prev.colonna_portiere || "") : (info.colonna_portiere_suggerita || "");
+  if (prev) {
+    $("norm").value = prev.normalizzazione ?? "zscore";
+    $("bonus").value = prev.bonus_uomo_in_piu ?? 0.2;
+    $("lam").value = prev.peso_equilibrio_qualita ?? 0.5;
+    $("tries").value = prev.tentativi ?? 200;
+    $("nSol").value = prev.soluzioni ?? 3;
+  }
+  const box = $("weights"); box.innerHTML = "";
+  for (const q of info.qualita) {
+    const row = document.createElement("label"); row.className = "weight";
+    const w = prev?.pesi?.[q] ?? 1;
+    row.innerHTML = `<span></span><input type="range" min="0" max="3" step="0.1"><span></span>`;
+    row.children[0].textContent = q;
+    row.children[1].value = w; row.children[1].dataset.q = q;
+    row.children[2].textContent = Number(w).toFixed(1);
+    row.children[1].addEventListener("input", (e) => { row.children[2].textContent = Number(e.target.value).toFixed(1); });
+    box.appendChild(row);
+  }
+  syncLabels();
+}
+function syncLabels() { $("bonusVal").textContent = Number($("bonus").value).toFixed(2); $("lamVal").textContent = Number($("lam").value).toFixed(1); }
+$("bonus").addEventListener("input", syncLabels); $("lam").addEventListener("input", syncLabels);
+$("resetWeights").addEventListener("click", () => document.querySelectorAll("#weights input").forEach((i) => { i.value = 1; i.dispatchEvent(new Event("input")); }));
+
+function settings() {
+  const pesi = {};
+  document.querySelectorAll("#weights input").forEach((i) => { pesi[i.dataset.q] = Number(i.value); });
+  return {
+    normalizzazione: $("norm").value,
+    pesi,
+    colonna_portiere: $("keeper").value || null,
+    bonus_uomo_in_piu: Number($("bonus").value),
+    peso_equilibrio_qualita: Number($("lam").value),
+    tentativi: Math.min(2000, Math.max(1, parseInt($("tries").value) || 200)),
+  };
+}
+function params() {
+  const imp = settings();
+  const soluzioni = Math.min(10, Math.max(1, parseInt($("nSol").value) || 3));
+  save({ settings: { ...imp, soluzioni } });
+  return { squadre: state.k, presenti: state.players.filter((p) => state.present.has(p)), soluzioni, impostazioni: imp };
+}
+
+// ---------- genera ----------
+async function generate() {
+  showError("");
+  const btn = $("go"), regen = $("regen");
+  const label = btn.textContent;
+  btn.disabled = regen.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>Sto cercando le squadre migliori…`;
+  try {
+    const p = params(); p.seed = Math.floor(Math.random() * 2 ** 31);
+    state.lastParams = p;
+    state.data = await api("/api/squadre", { file: state.file, params: p });
+    state.sol = 0;
+    renderResults();
+    $("results").hidden = false;
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    btn.textContent = label; btn.disabled = false; regen.disabled = false; updateCounts();
+  }
+}
+$("go").addEventListener("click", generate);
+$("regen").addEventListener("click", generate);
+
+function renderResults() {
+  const d = state.data;
+  const tabs = $("tabs"); tabs.innerHTML = "";
+  tabs.hidden = d.soluzioni.length < 2;
+  d.soluzioni.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.setAttribute("role", "tab"); b.textContent = i === 0 ? "Migliore" : `Alternativa ${i}`;
+    b.setAttribute("aria-selected", i === state.sol);
+    b.addEventListener("click", () => { state.sol = i; renderResults(); });
+    tabs.appendChild(b);
+  });
+  const sol = d.soluzioni[state.sol];
+  $("solInfo").textContent = `Squilibrio ${sol.squilibrio.toFixed(3)} (più basso = più equilibrate). La forza è relativa: 0 = giocatore nella media del gruppo.`;
+
+  const box = $("teams"); box.innerHTML = "";
+  sol.squadre.forEach((t, i) => {
+    const el = document.createElement("article"); el.className = "team";
+    const color = `var(${TEAM_COLORS[i % TEAM_COLORS.length]})`;
+    el.innerHTML = `<header style="background:${color}"><b></b><span></span></header><ol></ol>`;
+    el.querySelector("b").textContent = t.nome;
+    el.querySelector("header span").textContent = `${t.giocatori.length} giocatori · forza ${fmt(t.forza)}`;
+    const ol = el.querySelector("ol");
+    for (const g of t.giocatori) {
+      const li = document.createElement("li");
+      li.innerHTML = `<span><span class="n"></span></span><span class="f"></span>`;
+      li.querySelector(".n").textContent = g.nome;
+      if (g.portiere) li.firstChild.insertAdjacentHTML("beforeend", `<span class="badge" title="Portiere">P</span>`);
+      li.querySelector(".f").textContent = fmt(g.forza);
+      ol.appendChild(li);
+    }
+    box.appendChild(el);
+  });
+
+  const tbl = $("avgTable");
+  const head = `<thead><tr><th>Qualità</th>${sol.squadre.map(() => "<th></th>").join("")}</tr></thead>`;
+  tbl.innerHTML = head + "<tbody></tbody>";
+  tbl.querySelectorAll("thead th").forEach((th, i) => { if (i) th.textContent = sol.squadre[i - 1].nome; });
+  const tb = tbl.querySelector("tbody");
+  for (const q of d.qualita) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td></td>` + sol.squadre.map(() => "<td></td>").join("");
+    tr.children[0].textContent = q;
+    sol.squadre.forEach((t, i) => { tr.children[i + 1].textContent = t.medie[q].toFixed(2); });
+    tb.appendChild(tr);
+  }
+}
+
+$("copy").addEventListener("click", async () => {
+  const sol = state.data.soluzioni[state.sol];
+  const text = sol.squadre.map((t) =>
+    `*${t.nome}* (${t.giocatori.length})\n` + t.giocatori.map((g) => `- ${g.nome}${g.portiere ? " 🧤" : ""}`).join("\n")
+  ).join("\n\n");
+  try { await navigator.clipboard.writeText(text); toast("Copiato! Incollalo nel gruppo"); }
+  catch { prompt("Copia il testo:", text); }
+});
+
+$("xlsx").addEventListener("click", async () => {
+  try {
+    const blob = await api("/api/excel", { file: state.file, params: state.lastParams, raw: true });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "squadre.xlsx"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (e) { showError(e.message); }
+});
+
+// ---------- avvio: riprende l'ultimo file usato ----------
+(function restore() {
+  const s = saved();
+  if (s.k) state.k = s.k;
+  if (s.fileB64 && s.fileName) loadFile(b64ToFile(s.fileB64, s.fileName), { restoring: true });
+})();
+</script>
+</body>
+</html>

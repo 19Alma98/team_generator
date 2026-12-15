@@ -6,6 +6,7 @@ Formato atteso (Excel o CSV):
 - nessun valore mancante.
 """
 
+import io
 from pathlib import Path
 
 import pandas as pd
@@ -15,17 +16,38 @@ class InputError(ValueError):
     """Errore nei dati di input, con messaggio leggibile per l'utente."""
 
 
+EXCEL = {".xlsx", ".xlsm", ".xls"}
+CSV = {".csv", ".txt"}
+
+
+def _read(source, suffix: str) -> pd.DataFrame:
+    """`source` è un percorso o un file-like (es. BytesIO da un upload)."""
+    suffix = suffix.lower()
+    if suffix in EXCEL:
+        return pd.read_excel(source, sheet_name=0)
+    if suffix in CSV:
+        # sep=None: riconosce automaticamente ',' o ';' (CSV esportati da Excel in italiano)
+        return pd.read_csv(source, sep=None, engine="python")
+    raise InputError(f"Formato non supportato: {suffix or '(nessuna estensione)'} (usa .xlsx o .csv)")
+
+
 def read_table(path: str | Path) -> pd.DataFrame:
     path = Path(path)
     if not path.exists():
         raise InputError(f"File non trovato: {path}")
-    suffix = path.suffix.lower()
-    if suffix in {".xlsx", ".xlsm", ".xls"}:
-        return pd.read_excel(path, sheet_name=0)
-    if suffix in {".csv", ".txt"}:
-        # sep=None: riconosce automaticamente ',' o ';' (CSV esportati da Excel in italiano)
-        return pd.read_csv(path, sep=None, engine="python")
-    raise InputError(f"Formato non supportato: {suffix} (usa .xlsx o .csv)")
+    return _read(path, path.suffix)
+
+
+def read_table_bytes(content: bytes, filename: str) -> pd.DataFrame:
+    """Come `read_table`, ma da contenuto in memoria (il formato si deduce dal nome)."""
+    if not content:
+        raise InputError("Il file è vuoto.")
+    try:
+        return _read(io.BytesIO(content), Path(filename).suffix)
+    except InputError:
+        raise
+    except Exception as e:  # file corrotto o formato non leggibile
+        raise InputError(f"Impossibile leggere il file '{filename}': {e}") from e
 
 
 def _to_numeric(col: pd.Series) -> pd.Series:
@@ -68,6 +90,10 @@ def validate(raw: pd.DataFrame) -> pd.DataFrame:
 
 def load_players(path: str | Path) -> pd.DataFrame:
     return validate(read_table(path))
+
+
+def load_players_bytes(content: bytes, filename: str) -> pd.DataFrame:
+    return validate(read_table_bytes(content, filename))
 
 
 def parse_presenti(spec: str) -> list[str]:

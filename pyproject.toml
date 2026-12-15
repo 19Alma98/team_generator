@@ -13,10 +13,14 @@ dependencies = [
     "pandas>=2.0",
     "openpyxl>=3.1",
     "PyYAML>=6.0",
+    # interfaccia web (api/index.py)
+    "fastapi>=0.110",
+    "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+web = ["uvicorn>=0.29"]
+dev = ["pytest>=7", "httpx>=0.27", "team-generator[web]"]
 
 [project.scripts]
 team-gen = "team_generator.cli:main"
@@ -26,4 +30,4 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
