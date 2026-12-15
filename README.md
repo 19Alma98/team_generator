@@ -2,13 +2,15 @@
 
 Generatore di squadre equilibrate a partire da una tabella **giocatori × qualità**.
 
+La **logica di produzione** è nel frontend JavaScript: `public/engine.js` (+ `public/worker.js`). Python (`src/team_generator`) serve per provare e sviluppare l’algoritmo in CLI/API locale e per i test di allineamento con il JS.
+
 ## Formato di input
 
 File `.xlsx` (primo foglio) o `.csv` (separatore `,` o `;`, virgola decimale accettata):
 
 | Giocatore | Tecnica | Tattica | Attacco | Resistenza | Difesa | Mentalita | Porta |
 |-----------|---------|---------|---------|------------|--------|-----------|-------|
-| Alberto   | 7.2     | 6.5     | 8.0     | 6.0        | 5.5    | 7.0       | 3.0   |
+| Alberto   | 7.5     | 6.5     | 8.0     | 6.0        | 5.5    | 7.0       | 3.0   |
 | …         |         |         |         |            |        |           |       |
 
 - **prima colonna**: nome del giocatore (unico);
@@ -17,28 +19,13 @@ File `.xlsx` (primo foglio) o `.csv` (separatore `,` o `;`, virgola decimale acc
 
 File di esempio: `esempi/giocatori.csv`.
 
-## Installazione
-
-```bash
-uv sync
-```
-
-## Uso
-
-```bash
-uv run team-gen esempi/giocatori.csv --squadre 2
-uv run team-gen esempi/giocatori.csv -k 3 -c esempi/config.yaml -o squadre.xlsx
-uv run team-gen giocatori.xlsx -k 2 --presenti "Alberto,Bruno,Carlo,..."   # oppure un file con un nome per riga
-```
-
-Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risultato riproducibile), `-o/--output` (salva anche in Excel).
-
 ## Interfaccia web
 
 Sito statico in `public/`: **tutto il calcolo avviene nel browser**, quindi non serve nessun backend.
+Questa è l’implementazione da usare in produzione.
 
 - `public/index.html`: la pagina;
-- `public/engine.js`: porting in JavaScript della logica Python di `src/team_generator`
+- `public/engine.js`: logica dell’algoritmo in JavaScript
   (lettura e validazione del file, normalizzazione, ricerca delle squadre, export Excel);
 - `public/worker.js`: esegue il calcolo in un Web Worker, così la pagina non si blocca;
 - `public/vendor/`: librerie per leggere e scrivere `.xlsx` (read-excel-file, write-excel-file, MIT).
@@ -70,21 +57,6 @@ python3 -m http.server 8000 -d public
 
 poi apri http://127.0.0.1:8000.
 
-L'API Python (`api/index.py`, FastAPI) resta disponibile per prove locali e usa lo stesso codice della CLI:
-
-```bash
-uv sync --extra web
-uv run uvicorn api.index:app --reload    # API su /api/*, documentazione su /api/docs
-```
-
-### Python e JavaScript allineati
-
-La logica esiste in due versioni: Python (`src/team_generator`, per CLI, API locale e test) e
-JavaScript (`public/engine.js`, per il sito). Se si cambia l'algoritmo, va cambiato in entrambe.
-`tests/test_engine_js.py` (richiede Node.js) controlla che diano gli stessi risultati: lettura file,
-messaggi d'errore, normalizzazione, punteggi e qualità delle squadre trovate.
-Se si modifica `esempi/giocatori.csv`, va copiato anche in `public/giocatori-esempio.csv`.
-
 ### Deploy su Vercel
 
 1. Su [vercel.com](https://vercel.com) → **Add New… → Project** → importa questo repository da GitHub.
@@ -95,6 +67,46 @@ Oppure da terminale: `npm i -g vercel && vercel` (e `vercel --prod` per la produ
 
 Viene pubblicata solo la cartella `public/` (`vercel.json`); `.vercelignore` esclude la parte Python,
 quindi non viene creata nessuna funzione serverless.
+
+## Python (prova algoritmo / CLI / test)
+
+Python non è il runtime del sito: serve per sperimentare l’algoritmo, usarlo da terminale
+e verificare che resti allineato al JavaScript del frontend.
+
+### Installazione e CLI
+
+```bash
+uv sync
+```
+
+```bash
+uv run team-gen esempi/giocatori.csv --squadre 2
+uv run team-gen esempi/giocatori.csv -k 3 -c esempi/config.yaml -o squadre.xlsx
+uv run team-gen giocatori.xlsx -k 2 --presenti "Alberto,Bruno,Carlo,..."   # oppure un file con un nome per riga
+```
+
+Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risultato riproducibile), `-o/--output` (salva anche in Excel).
+
+### API locale (opzionale)
+
+L’API Python (`api/index.py`, FastAPI) è solo per prove locali e riusa il codice della CLI:
+
+```bash
+uv sync --extra web
+uv run uvicorn api.index:app --reload    # API su /api/*, documentazione su /api/docs
+```
+
+### Allineamento Python ↔ JavaScript
+
+La stessa logica esiste in due versioni:
+
+- **JavaScript** (`public/engine.js`): quella del sito / produzione;
+- **Python** (`src/team_generator`): riferimento per CLI, API locale e test.
+
+Se si cambia l’algoritmo, va aggiornato in entrambe. `tests/test_engine_js.py` (richiede Node.js)
+controlla che diano gli stessi risultati: lettura file, messaggi d’errore, normalizzazione,
+punteggi e qualità delle squadre trovate.
+Se si modifica `esempi/giocatori.csv`, va copiato anche in `public/giocatori-esempio.csv`.
 
 ## Come funziona
 
