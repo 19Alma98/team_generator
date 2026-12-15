@@ -8,7 +8,7 @@ File `.xlsx` (primo foglio) o `.csv` (separatore `,` o `;`, virgola decimale acc
 
 | Giocatore | Tecnica | Tattica | Attacco | Resistenza | Difesa | Mentalita | Porta |
 |-----------|---------|---------|---------|------------|--------|-----------|-------|
-| Marco     | 7.2     | 6.5     | 8.0     | 6.0        | 5.5    | 7.0       | 3.0   |
+| Alberto   | 7.2     | 6.5     | 8.0     | 6.0        | 5.5    | 7.0       | 3.0   |
 | …         |         |         |         |            |        |           |       |
 
 - **prima colonna**: nome del giocatore (unico);
@@ -28,7 +28,7 @@ uv sync
 ```bash
 uv run team-gen esempi/giocatori.csv --squadre 2
 uv run team-gen esempi/giocatori.csv -k 3 -c esempi/config.yaml -o squadre.xlsx
-uv run team-gen giocatori.xlsx -k 2 --presenti "Marco,Beppe,Leonardo,..."   # oppure un file con un nome per riga
+uv run team-gen giocatori.xlsx -k 2 --presenti "Alberto,Bruno,Carlo,..."   # oppure un file con un nome per riga
 ```
 
 Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risultato riproducibile), `-o/--output` (salva anche in Excel).

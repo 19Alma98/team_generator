@@ -126,7 +126,7 @@ def test_squilibrio_ricalcolato_in_python():
 
 
 def test_presenti_non_trovati():
-    res = js(cmd="calcola", file=str(ESEMPIO), params={"squadre": 2, "presenti": ["Nessuno", "Marco"]})
+    res = js(cmd="calcola", file=str(ESEMPIO), params={"squadre": 2, "presenti": ["Nessuno", "Alberto"]})
     assert "Giocatori presenti non trovati nel file: Nessuno" in res["error"]
 
 
