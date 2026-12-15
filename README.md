@@ -1,0 +1,63 @@
+# team_generator
+
+Genera squadre equilibrate (calcio a 5, ma vale per qualsiasi sport e numero di giocatori)
+a partire da una tabella **giocatori × qualità**.
+
+## Formato di input
+
+File `.xlsx` (primo foglio) o `.csv` (separatore `,` o `;`, virgola decimale accettata):
+
+| Giocatore | Tecnica | Tattica | Attacco | Resistenza | Difesa | Mentalita | Porta |
+|-----------|---------|---------|---------|------------|--------|-----------|-------|
+| Marco     | 7.2     | 6.5     | 8.0     | 6.0        | 5.5    | 7.0       | 3.0   |
+| …         |         |         |         |            |        |           |       |
+
+- **prima colonna**: nome del giocatore (unico);
+- **altre colonne**: una per qualità, valori numerici su qualsiasi scala. Nomi e numero di colonne sono liberi;
+- **nessun valore mancante**: se ce n'è uno, il programma si ferma e indica quale.
+
+Il passaggio dalle risposte del Google Form a questa tabella (medie dei voti ecc.)
+è un preprocessing esterno.
+
+## Installazione
+
+```bash
+pip install -e .
+```
+
+## Uso
+
+```bash
+team-gen esempi/giocatori.csv --squadre 2
+team-gen esempi/giocatori.csv -k 3 -c esempi/config.yaml -o squadre.xlsx
+team-gen giocatori.xlsx -k 2 --presenti "Marco,Beppe,Leonardo,..."   # oppure un file con un nome per riga
+```
+
+Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risultato riproducibile),
+`-o/--output` (salva anche in Excel).
+
+## Come funziona
+
+1. **Normalizzazione per colonna** (z-score di default): ogni qualità viene portata sulla stessa
+   scala, così nessuna conta di più solo perché ha numeri più grandi o più sparsi.
+2. **Punteggio complessivo** del giocatore = media pesata delle qualità normalizzate
+   (pesi nel config, default 1). `0` = giocatore nella media del gruppo.
+3. **Dimensioni**: con `n` giocatori e `k` squadre, ognuna ha `n // k` giocatori e
+   `n % k` squadre ne hanno uno in più.
+4. **Squilibrio** da minimizzare:
+   - differenza di forza tra la squadra più forte e la più debole, dove
+     forza = media dei punteggi + `bonus_uomo_in_piu` per ogni giocatore in più;
+   - più `peso_equilibrio_qualita` × differenza media tra squadre qualità per qualità
+     (evita, ad esempio, tutti i difensori da una parte).
+5. **Ricerca**: molte ripartenze casuali, ognuna migliorata scambiando giocatori tra squadre
+   finché nessuno scambio riduce lo squilibrio. Vengono mostrate le migliori soluzioni distinte.
+6. **Portiere** (opzionale, `colonna_portiere`): i migliori `k` in quella colonna vanno uno per squadra.
+
+Tutti i parametri sono descritti in [`esempi/config.yaml`](esempi/config.yaml).
+
+## Test
+
+```bash
+pip install -e ".[dev]"
+pytest
+```

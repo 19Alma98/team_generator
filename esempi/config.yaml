@@ -1,0 +1,24 @@
+# Tutte le chiavi sono facoltative: quelle omesse usano il valore di default.
+
+# Come rendere confrontabili le colonne: zscore (default), minmax, nessuna
+normalizzazione: zscore
+
+# Peso di ogni qualità nel punteggio complessivo (le colonne non elencate pesano 1)
+pesi:
+  Tecnica: 1.2
+  Resistenza: 0.8
+  Mentalita: 0.6
+
+# Se indicata, i migliori N giocatori in questa colonna (N = numero di squadre)
+# vengono distribuiti uno per squadra
+colonna_portiere: Porta
+
+# Vantaggio dato da un giocatore in più (unità del punteggio complessivo):
+# la squadra più numerosa riceve una forza media più bassa di questo valore. 0 = solo media
+bonus_uomo_in_piu: 0.2
+
+# Quanto conta l'equilibrio qualità per qualità rispetto a quello complessivo
+peso_equilibrio_qualita: 0.5
+
+# Ripartenze casuali della ricerca (più alto = più accurato, più lento)
+tentativi: 200
