@@ -22,6 +22,8 @@ const E = require(path.join(__dirname, "..", "public", "engine.js"));
       const w = players.qualities.map((q) => req.pesi?.[q] ?? 1);
       out = { Z, overall: E.overall(Z, w) };
     } else if (req.cmd === "calcola") out = E.toResponse(E.calcola(players, req.params));
+    else if (req.cmd === "edit") out = (req.edits || []).reduce((p, e) => E.editPlayers(p, e), players);
+    else if (req.cmd === "csv") out = E.toCSV(players);
     else throw new Error("cmd sconosciuto");
     process.stdout.write(JSON.stringify({ ok: out }));
   } catch (e) {

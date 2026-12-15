@@ -137,3 +137,60 @@ def test_validate_python_e_js_concordano_su_virgola():
     py = validate(raw)
     res = js(cmd="load", rows=[["Nome", "Tecnica", "Difesa"], ["A", "7,5", 5], ["B", "6", 8]])["ok"]
     assert res["valori"] == py.to_numpy().tolist()
+
+
+# ---------------------------------------------------------------- modifica dati nel browser
+
+
+def test_modifiche_tabella():
+    edits = [
+        {"op": "set", "i": 0, "j": 1, "value": "7,5"},  # virgola decimale accettata come nel caricamento
+        {"op": "rename", "i": 1, "name": "  Bruno B.  "},
+        {"op": "add", "name": "Nuovo", "values": [5, 5, 5, 5, 5, 5, "4.5"]},
+        {"op": "remove", "i": 2},
+    ]
+    res = js(cmd="edit", file=str(ESEMPIO), edits=edits)["ok"]
+    players = load_players(ESEMPIO)
+    assert res["qualities"] == list(players.columns)
+    assert res["names"][:2] == [players.index[0], "Bruno B."]
+    assert players.index[2] not in res["names"]
+    assert res["names"][-1] == "Nuovo" and res["values"][-1] == [5, 5, 5, 5, 5, 5, 4.5]
+    assert res["values"][0][1] == 7.5
+    assert len(res["names"]) == len(players)
+
+
+@pytest.mark.parametrize(
+    "edit,frammento",
+    [
+        ({"op": "set", "i": 0, "j": 0, "value": "abc"}, "'abc' non è un numero ('Tecnica' di Alberto)"),
+        ({"op": "add", "name": "Nuovo", "values": [5, 5, 5, 5, 5, 5, "x"]}, "'Porta': valori mancanti o non numerici per Nuovo"),
+        ({"op": "set", "i": 0, "j": 0, "value": " "}, "Manca il valore di 'Tecnica' per Alberto"),
+        ({"op": "rename", "i": 0, "name": "Bruno"}, "Nomi duplicati: Bruno"),
+        ({"op": "rename", "i": 0, "name": ""}, "non può essere vuoto"),
+        ({"op": "add", "name": "Nuovo", "values": [5, 5]}, "Mancano i valori di: Attacco, Resistenza"),
+        ({"op": "add", "name": "Alberto", "values": [5] * 7}, "Nomi duplicati: Alberto"),
+        ({"op": "remove", "i": 99}, "Giocatore inesistente"),
+    ],
+)
+def test_modifiche_non_valide(edit, frammento):
+    res = js(cmd="edit", file=str(ESEMPIO), edits=[edit])
+    assert res["input_error"] and frammento in res["error"]
+
+
+def test_non_si_elimina_l_ultimo_giocatore():
+    res = js(cmd="edit", rows=[["Nome", "Tecnica"], ["A", 7]], edits=[{"op": "remove", "i": 0}])
+    assert "almeno un giocatore" in res["error"]
+
+
+def test_export_csv_si_ricarica_identico(tmp_path):
+    edits = [{"op": "rename", "i": 0, "name": 'Al "Bomber", jr'}, {"op": "set", "i": 1, "j": 2, "value": "6,25"}]
+    edited = js(cmd="edit", file=str(ESEMPIO), edits=edits)["ok"]
+    csv = js(cmd="csv", rows=[["Giocatore", *edited["qualities"]], *[[n, *v] for n, v in zip(edited["names"], edited["values"])]])["ok"]
+    f = tmp_path / "export.csv"
+    f.write_text(csv, encoding="utf-8")
+    again = js(cmd="load", file=str(f))["ok"]
+    assert again["giocatori"] == edited["names"]
+    assert again["valori"] == edited["values"]
+    # lo legge anche la CLI Python
+    py = load_players(f)
+    assert list(py.index) == edited["names"]
