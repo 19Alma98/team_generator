@@ -66,9 +66,10 @@
   .nav .meta { font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-weight: 400; }
 
   .side-action { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); padding: 16px 20px; }
-  .side-meta { margin-top: auto; border-top: 1px solid var(--line); padding: 16px 20px 20px; }
-  .file-line { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; color: var(--ink-3); }
-  .file-line strong { color: var(--ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-now { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; }
+  .file-now .file-line { min-width: 0; flex: 1; font-size: 14px; color: var(--ink-3); }
+  .file-now .file-line strong { display: block; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-now .file-line span { font-size: 12px; }
   .status { font-size: 12px; color: var(--ink-2); margin: 10px 0 0; min-height: 18px; }
   .status.warn { color: var(--danger); }
 
@@ -154,7 +155,9 @@
   .drop input { display: none; }
   .drop b { display: block; font-size: 15px; margin-bottom: 4px; }
   .drop span { color: var(--ink-3); font-size: 13px; }
-  .format { margin-top: 16px; font-size: 13px; color: var(--ink-2); }
+  .format { font-size: 13px; color: var(--ink-2); }
+  .format ul { margin: 0 0 14px; padding-left: 1.2em; }
+  .format li { margin: 6px 0; }
   .format code { font-family: var(--mono); font-size: 12px; background: var(--sunken); border: 1px solid var(--line); padding: 1px 5px; }
 
   /* ---------- settings ---------- */
@@ -224,12 +227,11 @@
     .shell { grid-template-columns: 1fr; }
     .side { position: sticky; top: 0; height: auto; z-index: 10; border-right: 0; border-bottom: 1px solid var(--line); }
     .brand { display: none; }
-    .nav { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; }
-    .nav a { grid-template-columns: auto; justify-items: center; padding: 12px 6px 10px; border-left: 0; border-bottom: 3px solid transparent; font-size: 13px; text-align: center; }
+    .nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
+    .nav a { grid-template-columns: auto; justify-items: center; padding: 12px 4px 10px; border-left: 0; border-bottom: 3px solid transparent; font-size: 12px; text-align: center; }
     .nav a[aria-current="page"] { border-bottom-color: var(--accent); }
     .nav .idx { display: none; }
     .side-action { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: column-reverse; background: var(--surface); border-bottom: 0; border-top: 1px solid var(--line); padding: 10px 14px 14px; z-index: 10; }
-    .side-meta { display: none; }
     .status { margin-top: 0; margin-bottom: 8px; }
     main { padding: 20px 14px 150px; }
     .kpis { grid-template-columns: 1fr 1fr; }
@@ -259,42 +261,70 @@
     </div>
     <nav>
       <ul class="nav">
-        <li><a href="#giocatori" data-page="giocatori"><span class="idx">01</span><span>Giocatori</span><span class="meta" id="navPlayers"></span></a></li>
-        <li><a href="#impostazioni" data-page="impostazioni"><span class="idx">02</span><span>Impostazioni<span class="long"> squadra</span></span><span class="meta" id="navTeams"></span></a></li>
-        <li><a href="#riepilogo" data-page="riepilogo"><span class="idx">03</span><span>Riepilogo</span><span class="meta" id="navSummary"></span></a></li>
+        <li><a href="#carica" data-page="carica"><span class="idx">01</span><span>Carica dati</span><span class="meta" id="navFile"></span></a></li>
+        <li><a href="#giocatori" data-page="giocatori"><span class="idx">02</span><span>Giocatori</span><span class="meta" id="navPlayers"></span></a></li>
+        <li><a href="#impostazioni" data-page="impostazioni"><span class="idx">03</span><span>Impostazioni<span class="long"> squadra</span></span><span class="meta" id="navTeams"></span></a></li>
+        <li><a href="#riepilogo" data-page="riepilogo"><span class="idx">04</span><span>Riepilogo</span><span class="meta" id="navSummary"></span></a></li>
       </ul>
     </nav>
-    <div class="side-meta">
-      <div class="file-line" id="fileLine" hidden>
-        <strong id="fileName"></strong>
-        <button class="btn ghost" id="changeFile" style="padding:0;font-size:12px">Cambia</button>
-      </div>
-    </div>
   </aside>
 
   <main>
     <div id="error" class="error" role="alert" hidden></div>
 
-    <!-- ===================== 01 Giocatori ===================== -->
-    <section id="page-giocatori" data-page-section>
+    <!-- ===================== 01 Carica dati ===================== -->
+    <section id="page-carica" data-page-section>
       <div class="page-head">
         <div>
-          <h1>Giocatori</h1>
-          <p>Tabella caricata dal file. Seleziona chi gioca oggi: solo i giocatori spuntati entrano nelle squadre.</p>
+          <h1>Carica dati</h1>
+          <p>Carica la tabella giocatori × qualità. Da qui partono selezione e bilanciamento delle squadre.</p>
         </div>
       </div>
 
-      <div id="fileEmpty">
-        <label class="drop" id="drop">
-          <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv,.txt">
-          <b>Carica la tabella giocatori</b>
-          <span>Trascina qui un file .xlsx o .csv, oppure fai clic per sceglierlo</span>
-        </label>
-        <div class="format">
-          Formato: prima colonna <code>nome</code>, poi una colonna numerica per ogni qualità
-          (es. <code>Tecnica</code>, <code>Difesa</code>, <code>Porta</code>).
-          <button class="btn ghost" id="useExample">Usa il file di esempio</button>
+      <div id="currentFile" class="panel" hidden>
+        <header><h2>File attuale</h2></header>
+        <div class="body file-now">
+          <div class="file-line">
+            <strong id="fileName"></strong>
+            <span id="fileStats"></span>
+          </div>
+          <button class="btn" id="changeFile" type="button">Cambia file</button>
         </div>
+      </div>
+
+      <label class="drop" id="drop">
+        <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv,.txt">
+        <b>Trascina qui il file, oppure fai clic per sceglierlo</b>
+        <span>Formati accettati: .xlsx, .csv</span>
+      </label>
+
+      <div class="panel" style="margin-top:20px">
+        <header><h2>Come preparare il file</h2></header>
+        <div class="body format">
+          <ul>
+            <li>Prima colonna: <code>nome</code> del giocatore (unico).</li>
+            <li>Colonne successive: una qualità numerica ciascuna (es. <code>Tecnica</code>, <code>Difesa</code>, <code>Porta</code>). Nomi e numero di colonne sono liberi.</li>
+            <li>Niente celle vuote: se manca un valore, il caricamento si ferma e indica quale.</li>
+            <li>CSV: separatore <code>,</code> o <code>;</code> (virgola decimale accettata).</li>
+            <li>Excel: viene letto il primo foglio.</li>
+          </ul>
+          <button class="btn" id="useExample" type="button">Usa il file di esempio</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 02 Giocatori ===================== -->
+    <section id="page-giocatori" data-page-section hidden>
+      <div class="page-head">
+        <div>
+          <h1>Giocatori</h1>
+          <p>Seleziona chi gioca oggi: solo i giocatori spuntati entrano nelle squadre.</p>
+        </div>
+      </div>
+
+      <div id="playersEmpty" class="empty">
+        <b>Nessuna tabella caricata</b>
+        Carica prima il file nella pagina <a href="#carica">Carica dati</a>.
       </div>
 
       <div id="playersView" hidden>
@@ -315,7 +345,7 @@
       </div>
     </section>
 
-    <!-- ===================== 02 Impostazioni ===================== -->
+    <!-- ===================== 03 Impostazioni ===================== -->
     <section id="page-impostazioni" data-page-section hidden>
       <div class="page-head">
         <div>
@@ -326,7 +356,7 @@
 
       <div id="settingsEmpty" class="empty" hidden>
         <b>Nessuna tabella caricata</b>
-        Carica prima il file nella pagina <a href="#giocatori">Giocatori</a>.
+        Carica prima il file nella pagina <a href="#carica">Carica dati</a>.
       </div>
 
       <div id="settingsView" hidden>
@@ -390,7 +420,7 @@
       </div>
     </section>
 
-    <!-- ===================== 03 Riepilogo ===================== -->
+    <!-- ===================== 04 Riepilogo ===================== -->
     <section id="page-riepilogo" data-page-section hidden>
       <div class="page-head">
         <div>
@@ -402,7 +432,7 @@
 
       <div id="sumEmpty" class="empty">
         <b>Nessuna squadra generata</b>
-        Seleziona i giocatori, controlla le impostazioni e premi <strong>Genera squadre</strong>.
+        Carica i dati, seleziona i giocatori, controlla le impostazioni e premi <strong>Genera squadre</strong>.
       </div>
 
       <div id="sumView" hidden>
@@ -441,7 +471,7 @@ const STORE = "team-gen-v2";
 const LEGACY_STORE = "team-gen-v1";
 const TEAM_COLORS = ["--t1", "--t2", "--t3", "--t4", "--t5", "--t6"];
 const DEFAULTS = { normalizzazione: "zscore", bonus_uomo_in_piu: 0.2, peso_equilibrio_qualita: 0.5, tentativi: 200, soluzioni: 3 };
-const PAGES = ["giocatori", "impostazioni", "riepilogo"];
+const PAGES = ["carica", "giocatori", "impostazioni", "riepilogo"];
 
 const state = {
   file: null,
@@ -524,7 +554,8 @@ function loadWriter() {
 }
 
 // ---------- navigazione ----------
-function currentPage() { const h = location.hash.slice(1); return PAGES.includes(h) ? h : "giocatori"; }
+function defaultPage() { return state.file ? "giocatori" : "carica"; }
+function currentPage() { const h = location.hash.slice(1); return PAGES.includes(h) ? h : defaultPage(); }
 function route() {
   const page = currentPage();
   document.querySelectorAll("[data-page-section]").forEach((s) => { s.hidden = s.id !== `page-${page}`; });
@@ -536,7 +567,7 @@ function route() {
 window.addEventListener("hashchange", route);
 function go(page) { if (location.hash !== `#${page}`) location.hash = page; else route(); }
 
-// ---------- 01 file e giocatori ----------
+// ---------- 01 carica dati ----------
 async function loadFile(file, { restoring = false } = {}) {
   showError("");
   try {
@@ -555,8 +586,9 @@ async function loadFile(file, { restoring = false } = {}) {
     if (!sameFile) { state.data = null; state.sheets = null; save({ result: null }); }
 
     $("fileName").textContent = file.name; $("fileName").title = file.name;
-    $("fileLine").hidden = false;
-    $("fileEmpty").hidden = true; $("playersView").hidden = false;
+    $("fileStats").textContent = `${info.giocatori.length} giocatori · ${info.qualita.length} qualità`;
+    $("currentFile").hidden = false;
+    $("playersEmpty").hidden = true; $("playersView").hidden = false;
     $("settingsEmpty").hidden = true; $("settingsView").hidden = false;
     $("totalN").textContent = info.giocatori.length;
 
@@ -564,6 +596,7 @@ async function loadFile(file, { restoring = false } = {}) {
     renderPlayers();
     refresh();
     if (!restoring && file.size < 1_500_000) save({ fileName: file.name, fileB64: await fileToB64(file), present: [...state.present] });
+    if (!restoring) go("giocatori");
   } catch (e) {
     showError(e.message);
   }
@@ -645,7 +678,7 @@ $("allOn").addEventListener("click", () => setAll(true));
 $("allOff").addEventListener("click", () => setAll(false));
 $("search").addEventListener("input", (e) => { state.filter = e.target.value; renderPlayers(); });
 
-// ---------- 02 impostazioni ----------
+// ---------- 03 impostazioni ----------
 function buildSettings(prev) {
   const sel = $("keeper");
   sel.replaceChildren(el("option", { value: "" }, "Nessuna"), ...state.qualities.map((q) => el("option", { value: q }, q)));
@@ -711,12 +744,15 @@ function refresh() {
   $("kOut").textContent = k;
   $("kMinus").disabled = k <= 2;
   $("kPlus").disabled = k >= Math.min(20, Math.max(2, n));
+  const fileLabel = loaded ? state.file.name : "";
+  $("navFile").textContent = loaded ? (fileLabel.length > 14 ? fileLabel.slice(0, 12) + "…" : fileLabel) : "";
+  $("navFile").title = fileLabel;
   $("navPlayers").textContent = loaded ? `${n}/${state.players.length}` : "";
   $("navTeams").textContent = loaded ? `${k} sq.` : "";
   $("navSummary").textContent = state.data ? `${state.data.soluzioni.length} sol.` : "";
 
   let msg = "", warn = false, ok = false;
-  if (!loaded) msg = "Carica la tabella giocatori.";
+  if (!loaded) msg = "Carica i dati per iniziare.";
   else if (n < k) { msg = `Servono almeno ${k} giocatori selezionati.`; warn = true; }
   else { msg = `${n} giocatori · ${sizesText(n, k)}`; ok = true; }
   $("status").textContent = msg; $("status").classList.toggle("warn", warn);
@@ -763,7 +799,7 @@ $("go").addEventListener("click", generate);
 $("regen").addEventListener("click", generate);
 document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); generate(); } });
 
-// ---------- 03 riepilogo ----------
+// ---------- 04 riepilogo ----------
 function renderSummary() {
   const d = state.data;
   $("sumEmpty").hidden = !!d; $("sumView").hidden = !d; $("tabs").hidden = !d || d.soluzioni.length < 2;
@@ -855,6 +891,7 @@ $("xlsx").addEventListener("click", async () => {
   $("settingsEmpty").hidden = false;
   route(); refresh();
   if (s.fileB64 && s.fileName) await loadFile(b64ToFile(s.fileB64, s.fileName), { restoring: true });
+  route();
   renderSummary();
 })();
 </script>

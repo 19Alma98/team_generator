@@ -43,8 +43,9 @@ Sito statico in `public/`: **tutto il calcolo avviene nel browser**, quindi non 
 - `public/worker.js`: esegue il calcolo in un Web Worker, così la pagina non si blocca;
 - `public/vendor/`: librerie per leggere e scrivere `.xlsx` (read-excel-file, write-excel-file, MIT).
 
-Menu laterale con tre pagine (su telefono diventa una barra in alto):
+Menu laterale con quattro pagine (su telefono diventa una barra in alto):
 
+- **Carica dati**: upload CSV/Excel, istruzioni sul formato, file di esempio e cambio file;
 - **Giocatori**: tabella giocatori × qualità (ordinabile, con ricerca) dove si spunta chi gioca;
 - **Impostazioni squadra**: numero di squadre, colonna portiere, bilanciamento e pesi delle qualità;
 - **Riepilogo**: squadre generate, indicatori di equilibrio, medie per qualità, alternative, copia testo ed export Excel.
