@@ -8,7 +8,7 @@ File `.xlsx` (primo foglio) o `.csv` (separatore `,` o `;`, virgola decimale acc
 
 | Giocatore | Tecnica | Tattica | Attacco | Resistenza | Difesa | Mentalita | Porta |
 |-----------|---------|---------|---------|------------|--------|-----------|-------|
-| Marco     | 7.2     | 6.5     | 8.0     | 6.0        | 5.5    | 7.0       | 3.0   |
+| Alberto   | 7.2     | 6.5     | 8.0     | 6.0        | 5.5    | 7.0       | 3.0   |
 | …         |         |         |         |            |        |           |       |
 
 - **prima colonna**: nome del giocatore (unico);
@@ -28,7 +28,7 @@ uv sync
 ```bash
 uv run team-gen esempi/giocatori.csv --squadre 2
 uv run team-gen esempi/giocatori.csv -k 3 -c esempi/config.yaml -o squadre.xlsx
-uv run team-gen giocatori.xlsx -k 2 --presenti "Marco,Beppe,Leonardo,..."   # oppure un file con un nome per riga
+uv run team-gen giocatori.xlsx -k 2 --presenti "Alberto,Bruno,Carlo,..."   # oppure un file con un nome per riga
 ```
 
 Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risultato riproducibile), `-o/--output` (salva anche in Excel).
@@ -45,13 +45,19 @@ Sito statico in `public/`: **tutto il calcolo avviene nel browser**, quindi non 
 
 Menu laterale con quattro pagine (su telefono diventa una barra in alto):
 
-- **Carica dati**: upload CSV/Excel, istruzioni sul formato, file di esempio e cambio file;
-- **Giocatori**: tabella giocatori × qualità (ordinabile, con ricerca) dove si spunta chi gioca;
+- **Carica dati**: upload CSV/Excel, istruzioni sul formato, file di esempio, cambio file e
+  download dei dati attuali (con le modifiche) in CSV o Excel;
+- **Giocatori**: tabella giocatori × qualità (ordinabile, con ricerca) dove si spunta chi gioca.
+  Con **Modifica dati** si cambiano nomi e valori, si aggiungono o eliminano giocatori: ogni
+  modifica è controllata con le stesse regole del caricamento (nomi unici, valori numerici);
 - **Impostazioni squadra**: numero di squadre, colonna portiere, bilanciamento e pesi delle qualità;
 - **Riepilogo**: squadre generate, indicatori di equilibrio, medie per qualità, alternative, copia testo ed export Excel.
 
 Il pulsante **Genera squadre** è sempre visibile in alto nel menu, sopra le sezioni (`Ctrl+Invio` da tastiera).
-Il file e le scelte restano salvati nel browser di chi usa la pagina (nessun dato salvato sul server).
+I dati (con le modifiche) e le scelte restano salvati nel browser di chi usa la pagina (nessun dato
+salvato sul server). Le modifiche fatte nella pagina vanno scaricate da **Carica dati** per
+conservarle altrove: finché non lo si fa il file è segnato come *modificato*, e caricarne un altro
+chiede conferma. Se i dati cambiano dopo una generazione, il riepilogo avvisa di rigenerare.
 
 ### In locale
 

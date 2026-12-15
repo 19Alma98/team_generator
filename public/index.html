@@ -147,6 +147,29 @@
   td.name { font-weight: 500; }
   td.rank { font-family: var(--mono); font-size: 12px; color: var(--ink-3); width: 36px; }
 
+  /* modifica dati */
+  .btn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  #playersTable.editing tbody tr { cursor: default; }
+  #playersTable.editing th, #playersTable.editing td { padding: 0 5px; }
+  #playersTable.editing th.c, #playersTable.editing td.c { min-width: 44px; padding: 0; }
+  #playersTable input.cell { height: 28px; padding: 3px 6px; width: 58px; text-align: right; font-family: var(--mono); font-size: 13px; }
+  #playersTable input.cell.name { width: 150px; text-align: left; font-family: inherit; font-weight: 500; }
+  #playersTable input.cell[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-tint); }
+  #playersTable tfoot td { background: var(--accent-tint); border-top: 1px solid var(--line-strong); height: 46px; }
+  #playersTable tfoot td.rank { color: var(--accent); font-weight: 600; }
+  th.del-col, td.del-col { width: 44px; padding: 0 6px; text-align: center; }
+  .del { all: unset; cursor: pointer; width: 28px; height: 28px; display: inline-grid; place-items: center; color: var(--ink-3); font-size: 18px; line-height: 1; }
+  .del:hover { color: var(--danger); background: var(--danger-tint); }
+  .del:focus-visible { outline: 2px solid var(--accent); }
+  .add { all: unset; cursor: pointer; font-size: 12px; font-weight: 600; line-height: 1; padding: 7px 9px; background: var(--accent); color: var(--accent-ink); }
+  .add:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .edit-msg { border: 1px solid var(--danger); border-left-width: 4px; background: var(--danger-tint); color: var(--danger);
+              padding: 8px 12px; margin: 10px 0 0; white-space: pre-line; font-size: 13px; }
+  .badge { font: 600 10px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 3px 5px;
+           border: 1px solid var(--danger); color: var(--danger); margin-left: 8px; vertical-align: 2px; }
+  .stale { border: 1px solid var(--ink-3); border-left: 4px solid var(--danger); background: var(--surface); padding: 10px 14px; margin-bottom: 20px; font-size: 13px; }
+  .file-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
   .drop {
     display: block; border: 1px dashed var(--ink-3); background: var(--surface); padding: 48px 24px;
     text-align: center; cursor: pointer;
@@ -282,13 +305,17 @@
       </div>
 
       <div id="currentFile" class="panel" hidden>
-        <header><h2>File attuale</h2></header>
+        <header><h2>Dati attuali</h2><small id="dirtyNote"></small></header>
         <div class="body file-now">
           <div class="file-line">
-            <strong id="fileName"></strong>
+            <strong><span id="fileName"></span><span class="badge" id="dirtyBadge" hidden>modificati</span></strong>
             <span id="fileStats"></span>
           </div>
-          <button class="btn" id="changeFile" type="button">Cambia file</button>
+          <div class="file-actions">
+            <button class="btn" id="dlCsv" type="button">Scarica CSV</button>
+            <button class="btn" id="dlXlsx" type="button">Scarica Excel</button>
+            <button class="btn" id="changeFile" type="button">Carica un altro file</button>
+          </div>
         </div>
       </div>
 
@@ -318,7 +345,7 @@
       <div class="page-head">
         <div>
           <h1>Giocatori</h1>
-          <p>Seleziona chi gioca oggi: solo i giocatori spuntati entrano nelle squadre.</p>
+          <p>Seleziona chi gioca oggi: solo i giocatori spuntati entrano nelle squadre. Con <strong>Modifica dati</strong> puoi cambiare nomi e valori, aggiungere o eliminare giocatori.</p>
         </div>
       </div>
 
@@ -332,6 +359,7 @@
           <input type="search" id="search" placeholder="Cerca giocatore" aria-label="Cerca giocatore" style="width:220px">
           <button class="btn" id="allOn">Seleziona tutti</button>
           <button class="btn" id="allOff">Deseleziona tutti</button>
+          <button class="btn" id="editToggle" aria-pressed="false">Modifica dati</button>
           <span class="grow"></span>
           <span class="counter"><b id="presentN">0</b> di <b id="totalN">0</b> giocano</span>
         </div>
@@ -339,9 +367,11 @@
           <table id="playersTable">
             <thead></thead>
             <tbody></tbody>
+            <tfoot></tfoot>
           </table>
         </div>
-        <p class="note">Clic sull'intestazione per ordinare. Clic su una riga per includere o escludere il giocatore.</p>
+        <p class="edit-msg" id="editMsg" role="alert" hidden></p>
+        <p class="note" id="playersNote"></p>
       </div>
     </section>
 
@@ -436,6 +466,7 @@
       </div>
 
       <div id="sumView" hidden>
+        <p class="stale" id="staleNote" hidden>I dati dei giocatori sono stati modificati dopo questa generazione: premi <strong>Rigenera</strong> per aggiornare le squadre.</p>
         <div class="kpis">
           <div class="kpi"><small>Squilibrio</small><b id="kImb"></b><span>più basso = più equilibrate</span></div>
           <div class="kpi"><small>Scarto di forza</small><b id="kGap"></b><span>squadra più forte − più debole</span></div>
@@ -474,12 +505,15 @@ const DEFAULTS = { normalizzazione: "zscore", bonus_uomo_in_piu: 0.2, peso_equil
 const PAGES = ["carica", "giocatori", "impostazioni", "riepilogo"];
 
 const state = {
-  file: null,
-  table: null,         // { names, qualities, values } validati da TeamEngine
+  source: null,        // nome del file da cui sono stati importati i dati
+  table: null,         // { names, qualities, values } validati da TeamEngine: sono i dati di riferimento
+  dirty: false,        // modifiche fatte nella pagina e non ancora scaricate
+  editing: false,      // pagina Giocatori in modalità modifica
+  stale: false,        // dati modificati dopo l'ultima generazione
   sheets: null,        // fogli Excel dell'ultima generazione
-  players: [],
-  qualities: [],
-  values: [],          // valori[i][j] = qualità j del giocatore i
+  players: [],         // = table.names
+  qualities: [],       // = table.qualities
+  values: [],          // = table.values: valori[i][j] = qualità j del giocatore i
   keeperHint: null,
   present: new Set(),
   k: 2,
@@ -498,12 +532,13 @@ function saved() {
   catch { return {}; }
 }
 function save(patch) { try { localStorage.setItem(STORE, JSON.stringify({ ...saved(), ...patch })); } catch {} }
-
-async function fileToB64(file) {
-  const buf = new Uint8Array(await file.arrayBuffer());
-  let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return btoa(s);
+// Si salva la tabella (non il file): così le modifiche fatte nella pagina restano dopo un ricaricamento.
+function saveTable() {
+  const { names, qualities, values } = state.table;
+  save({ sourceName: state.source, table: { names, qualities, values }, dirty: state.dirty, present: [...state.present], fileB64: null, fileName: null });
 }
+
+// solo per leggere i dati salvati dalle versioni precedenti (file in base64)
 function b64ToFile(b64, name) {
   const bin = atob(b64); const buf = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
@@ -554,7 +589,7 @@ function loadWriter() {
 }
 
 // ---------- navigazione ----------
-function defaultPage() { return state.file ? "giocatori" : "carica"; }
+function defaultPage() { return state.table ? "giocatori" : "carica"; }
 function currentPage() { const h = location.hash.slice(1); return PAGES.includes(h) ? h : defaultPage(); }
 function route() {
   const page = currentPage();
@@ -568,35 +603,50 @@ window.addEventListener("hashchange", route);
 function go(page) { if (location.hash !== `#${page}`) location.hash = page; else route(); }
 
 // ---------- 01 carica dati ----------
-async function loadFile(file, { restoring = false } = {}) {
+function downloadBlob(blob, name) {
+  const a = el("a", { href: URL.createObjectURL(blob), download: name }); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Mostra una tabella (appena importata o ripristinata) in tutte le pagine. */
+function openTable(table, source, prev) {
+  setTable(table);
+  state.source = source;
+  state.keeperHint = TeamEngine.suggestKeeper(table.qualities);
+  const kept = prev && Array.isArray(prev.present) ? prev.present.filter((p) => table.names.includes(p)) : null;
+  state.present = new Set(kept && kept.length ? kept : table.names);
+
+  $("currentFile").hidden = false;
+  $("playersEmpty").hidden = true; $("playersView").hidden = false;
+  $("settingsEmpty").hidden = true; $("settingsView").hidden = false;
+  buildSettings(prev ? prev.settings : null);
+  renderFileInfo(); renderPlayers(); refresh();
+}
+function setTable(table) {
+  state.table = table;
+  state.players = table.names; state.qualities = table.qualities; state.values = table.values;
+}
+function renderFileInfo() {
+  $("fileName").textContent = state.source; $("fileName").title = state.source;
+  $("fileStats").textContent = `${state.players.length} giocatori · ${state.qualities.length} qualità`;
+  $("dirtyBadge").hidden = !state.dirty;
+  $("dirtyNote").textContent = state.dirty ? "modifiche salvate solo in questo browser: scaricale per conservarle" : "";
+  $("totalN").textContent = state.players.length;
+}
+
+async function loadFile(file) {
   showError("");
+  if (state.dirty && !confirm("Hai modificato i dati senza scaricarli: caricando un altro file le modifiche andranno perse. Continuare?")) return;
   try {
     const table = await TeamEngine.loadPlayers(file);
-    const info = TeamEngine.describePlayers(table);
-    state.file = file; state.table = table;
-    state.players = info.giocatori;
-    state.qualities = info.qualita;
-    state.values = info.valori || info.giocatori.map(() => info.qualita.map(() => NaN));
-    state.keeperHint = info.colonna_portiere_suggerita;
-
     const s = saved();
-    const sameFile = restoring || s.fileName === file.name;
-    const prev = sameFile && Array.isArray(s.present) ? s.present.filter((p) => info.giocatori.includes(p)) : null;
-    state.present = new Set(prev && prev.length ? prev : info.giocatori);
-    if (!sameFile) { state.data = null; state.sheets = null; save({ result: null }); }
-
-    $("fileName").textContent = file.name; $("fileName").title = file.name;
-    $("fileStats").textContent = `${info.giocatori.length} giocatori · ${info.qualita.length} qualità`;
-    $("currentFile").hidden = false;
-    $("playersEmpty").hidden = true; $("playersView").hidden = false;
-    $("settingsEmpty").hidden = true; $("settingsView").hidden = false;
-    $("totalN").textContent = info.giocatori.length;
-
-    buildSettings(sameFile ? s.settings : null);
-    renderPlayers();
-    refresh();
-    if (!restoring && file.size < 1_500_000) save({ fileName: file.name, fileB64: await fileToB64(file), present: [...state.present] });
-    if (!restoring) go("giocatori");
+    const sameFile = (s.sourceName ?? s.fileName) === file.name;
+    if (!sameFile) { state.data = null; state.sheets = null; state.stale = false; save({ result: null }); }
+    else if (JSON.stringify(table) !== JSON.stringify(state.table)) markStale();   // stesso file, valori cambiati
+    state.dirty = false; state.editing = false;
+    openTable(table, file.name, sameFile ? s : null);
+    saveTable();
+    go("giocatori");
   } catch (e) {
     showError(e.message);
   }
@@ -615,11 +665,76 @@ $("useExample").addEventListener("click", async () => {
 });
 $("changeFile").addEventListener("click", () => { $("fileInput").value = ""; $("fileInput").click(); });
 
+// export dei dati (con le eventuali modifiche): CSV o Excel, stesso formato accettato dal caricamento
+function exportName(ext) { return (state.source || "giocatori").replace(/\.[^.]+$/, "") + ext; }
+function exported() { state.dirty = false; saveTable(); renderFileInfo(); }
+$("dlCsv").addEventListener("click", () => {
+  downloadBlob(new Blob([TeamEngine.toCSV(state.table)], { type: "text/csv;charset=utf-8" }), exportName(".csv"));
+  exported();
+});
+$("dlXlsx").addEventListener("click", async () => {
+  try {
+    await loadWriter();
+    downloadBlob(await writeXlsxFile([TeamEngine.playersSheet(state.table)]).toBlob(), exportName(".xlsx"));
+    exported();
+  } catch (e) { showError(e.message); }
+});
+
+// ---------- 02 giocatori: selezione e modifica ----------
 function keeperCol() { return $("keeper").value || null; }
+const fmtEdit = (v) => String(+v.toFixed(6));
+
+/** Applica una modifica (vedi TeamEngine.editPlayers); errori di validazione → eccezione. */
+function applyEdit(edit) {
+  const before = state.players;
+  const table = TeamEngine.editPlayers(state.table, edit);
+  if (JSON.stringify(table) === JSON.stringify(state.table)) return false;   // nessun cambiamento reale
+  if (edit.op === "rename" && state.present.delete(before[edit.i])) state.present.add(table.names[edit.i]);
+  if (edit.op === "add") state.present.add(table.names[table.names.length - 1]);
+  if (edit.op === "remove") state.present.delete(before[edit.i]);
+  setTable(table);
+  state.dirty = true;
+  markStale();
+  saveTable(); renderFileInfo(); refresh();
+  $("presentN").textContent = state.present.size;
+  return true;
+}
+function editError(msg) { $("editMsg").textContent = msg || ""; $("editMsg").hidden = !msg; }
+
+/** Campo modificabile: salva quando cambia, Invio scende alla riga sotto, Esc annulla. */
+function cellInput(value, label, commit, extraClass = "") {
+  const inp = el("input", { type: "text", class: `cell ${extraClass}`, value, "aria-label": label, inputmode: extraClass ? null : "decimal", autocomplete: "off" });
+  let last = value;
+  inp.addEventListener("change", () => {
+    try { last = commit(inp.value); inp.value = last; inp.removeAttribute("aria-invalid"); editError(""); }
+    catch (e) { editError(e.message); inp.setAttribute("aria-invalid", "true"); inp.value = last; }
+  });
+  inp.addEventListener("input", () => inp.removeAttribute("aria-invalid"));
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { inp.value = last; inp.removeAttribute("aria-invalid"); inp.blur(); }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const td = inp.closest("td"), next = td.parentElement.nextElementSibling;
+      const below = next?.children[td.cellIndex]?.querySelector("input.cell");
+      below ? below.focus() : inp.blur();
+    }
+  });
+  inp.addEventListener("focus", () => inp.select());
+  return inp;
+}
 
 function renderPlayers() {
   const table = $("playersTable");
   const keeper = keeperCol();
+  const editing = state.editing;
+  table.classList.toggle("editing", editing);
+  $("editToggle").setAttribute("aria-pressed", String(editing));
+  $("editToggle").textContent = editing ? "Fine modifica" : "Modifica dati";
+  $("playersNote").textContent = editing
+    ? "Modifica: clic su un valore per cambiarlo (Invio = riga sotto, Esc = annulla). Le modifiche restano in questo browser: per conservarle scaricale da Carica dati."
+    : "Clic sull'intestazione per ordinare. Clic su una riga per includere o escludere il giocatore.";
+  if (!editing) editError("");
+
   const arrow = (c) => state.sort.col === c ? (state.sort.dir > 0 ? "↑" : "↓") : "";
   const sortBtn = (label, c) => el("button", { class: "sort", onclick: () => setSort(c) }, label, el("span", { class: "arrow" }, arrow(c)));
 
@@ -633,6 +748,7 @@ function renderPlayers() {
     el("th", { class: "l rank" }, sortBtn("N.", -1)),
     el("th", { class: "l" }, sortBtn("Nome", 0)),
     state.qualities.map((q, j) => el("th", { class: q === keeper ? "keeper" : null, title: q === keeper ? "Colonna portiere" : null }, sortBtn(q, j + 1))),
+    editing ? el("th", { class: "del-col", "aria-label": "Elimina" }) : null,
   ));
 
   let rows = state.players.map((name, i) => ({ name, i }));
@@ -647,19 +763,67 @@ function renderPlayers() {
     const on = state.present.has(name);
     const cb = el("input", { type: "checkbox", "aria-label": `${name} gioca` });
     cb.checked = on;
-    const tr = el("tr", { class: on ? null : "off", onclick: () => toggle(name) },
+    cb.addEventListener("click", (e) => { e.stopPropagation(); toggle(state.players[i]); });
+    if (!editing) {
+      return el("tr", { class: on ? null : "off", onclick: () => toggle(state.players[i]) },
+        el("td", { class: "c" }, cb),
+        el("td", { class: "l rank" }, String(i + 1)),
+        el("td", { class: "l name" }, name),
+        state.values[i].map((v) => el("td", { class: "num" }, Number.isFinite(v) ? fmtNum(v) : "–")),
+      );
+    }
+    const nameIn = cellInput(name, "Nome", (v) => { applyEdit({ op: "rename", i, name: v }); return state.players[i]; }, "name");
+    return el("tr", { class: on ? null : "off" },
       el("td", { class: "c" }, cb),
       el("td", { class: "l rank" }, String(i + 1)),
-      el("td", { class: "l name" }, name),
-      state.values[i].map((v) => el("td", { class: "num" }, Number.isFinite(v) ? fmtNum(v) : "–")),
+      el("td", { class: "l" }, nameIn),
+      state.values[i].map((v, j) => el("td", {}, cellInput(fmtEdit(v), `${state.qualities[j]} di ${name}`,
+        (val) => { applyEdit({ op: "set", i, j, value: val }); return fmtEdit(state.values[i][j]); }))),
+      el("td", { class: "del-col" }, el("button", {
+        class: "del", type: "button", title: "Elimina giocatore", "aria-label": `Elimina ${name}`,
+        onclick: () => removePlayer(i),
+      }, "×")),
     );
-    cb.addEventListener("click", (e) => { e.stopPropagation(); toggle(name); });
-    return tr;
   });
-  if (!body.length) body.push(el("tr", {}, el("td", { class: "l", colspan: state.qualities.length + 3, style: "color:var(--ink-3)" }, "Nessun giocatore corrisponde alla ricerca.")));
+  if (!body.length) body.push(el("tr", {}, el("td", { class: "l", colspan: state.qualities.length + 3 + (editing ? 1 : 0), style: "color:var(--ink-3)" }, "Nessun giocatore corrisponde alla ricerca.")));
   table.tBodies[0].replaceChildren(...body);
+  table.tFoot.replaceChildren(...(editing ? [addRow()] : []));
   $("presentN").textContent = state.present.size;
 }
+
+/** Riga in fondo alla tabella per aggiungere un giocatore. */
+function addRow() {
+  const name = el("input", { type: "text", class: "cell name", placeholder: "Nuovo giocatore", "aria-label": "Nome nuovo giocatore", autocomplete: "off" });
+  const vals = state.qualities.map((q) => el("input", { type: "text", class: "cell", inputmode: "decimal", placeholder: q.slice(0, 3), "aria-label": `${q} nuovo giocatore`, autocomplete: "off" }));
+  const submit = () => {
+    try {
+      applyEdit({ op: "add", name: name.value, values: vals.map((v) => v.value) });
+      editError("");
+      const added = state.players[state.players.length - 1];
+      renderPlayers();
+      $("playersTable").tFoot.querySelector("input")?.focus();
+      toast(`${added} aggiunto`);
+    } catch (e) { editError(e.message); }
+  };
+  [name, ...vals].forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }));
+  return el("tr", {},
+    el("td", { class: "c" }),
+    el("td", { class: "l rank" }, "+"),
+    el("td", { class: "l" }, name),
+    vals.map((v) => el("td", {}, v)),
+    el("td", { class: "del-col" }, el("button", { class: "add", type: "button", onclick: submit }, "Aggiungi")),
+  );
+}
+
+function removePlayer(i) {
+  const name = state.players[i];
+  if (!confirm(`Eliminare ${name} dalla tabella?`)) return;
+  try { applyEdit({ op: "remove", i }); editError(""); renderPlayers(); toast(`${name} eliminato`); }
+  catch (e) { editError(e.message); }
+}
+
+$("editToggle").addEventListener("click", () => { state.editing = !state.editing; renderPlayers(); });
+
 function setSort(c) {
   if (state.sort.col === c) state.sort.dir *= -1;
   else state.sort = { col: c, dir: c > 0 ? -1 : 1 };   // qualità: dal più alto
@@ -740,11 +904,11 @@ function sizesText(n, k) {
 
 // ---------- stato globale: nav, contatori, pulsante ----------
 function refresh() {
-  const n = state.present.size, k = state.k, loaded = !!state.file;
+  const n = state.present.size, k = state.k, loaded = !!state.table;
   $("kOut").textContent = k;
   $("kMinus").disabled = k <= 2;
   $("kPlus").disabled = k >= Math.min(20, Math.max(2, n));
-  const fileLabel = loaded ? state.file.name : "";
+  const fileLabel = loaded ? state.source : "";
   $("navFile").textContent = loaded ? (fileLabel.length > 14 ? fileLabel.slice(0, 12) + "…" : fileLabel) : "";
   $("navFile").title = fileLabel;
   $("navPlayers").textContent = loaded ? `${n}/${state.players.length}` : "";
@@ -783,7 +947,7 @@ async function generate() {
     persistSettings();
     const out = await calcola(p);
     state.data = out.response; state.sheets = out.sheets;
-    state.lastParams = p; state.sol = 0; state.generatedAt = new Date();
+    state.lastParams = p; state.sol = 0; state.generatedAt = new Date(); state.stale = false;
     save({ result: { data: state.data, params: p, at: state.generatedAt.toISOString() } });
     renderSummary();
     go("riepilogo");
@@ -800,9 +964,19 @@ $("regen").addEventListener("click", generate);
 document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); generate(); } });
 
 // ---------- 04 riepilogo ----------
+/** I dati sono cambiati dopo l'ultima generazione: il risultato resta visibile ma va rigenerato. */
+function markStale() {
+  if (!state.data || state.stale) return;
+  state.stale = true;
+  const r = saved().result;
+  if (r) save({ result: { ...r, stale: true } });
+  renderSummary();
+}
+
 function renderSummary() {
   const d = state.data;
   $("sumEmpty").hidden = !!d; $("sumView").hidden = !d; $("tabs").hidden = !d || d.soluzioni.length < 2;
+  $("staleNote").hidden = !state.stale;
   if (!d) {
     $("sumMeta").textContent = "Risultato dell'ultima generazione.";
     refresh();
@@ -872,7 +1046,10 @@ $("copy").addEventListener("click", async () => {
 
 $("xlsx").addEventListener("click", async () => {
   try {
-    if (!state.sheets) state.sheets = (await calcola(state.lastParams)).sheets;   // risultato ripristinato: stesso seed, stesse squadre
+    if (!state.sheets) {   // risultato ripristinato: stesso seed e stessi dati → stesse squadre
+      if (state.stale) throw new Error("I dati sono cambiati dopo questa generazione: premi Rigenera per scaricare l'Excel.");
+      state.sheets = (await calcola(state.lastParams)).sheets;
+    }
     await loadWriter();
     const blob = await writeXlsxFile(state.sheets).toBlob();
     const a = el("a", { href: URL.createObjectURL(blob), download: "squadre.xlsx" }); a.click();
@@ -887,10 +1064,21 @@ $("xlsx").addEventListener("click", async () => {
   if (s.result?.data) {
     state.data = s.result.data; state.lastParams = s.result.params;
     state.generatedAt = s.result.at ? new Date(s.result.at) : null;
+    state.stale = !!s.result.stale;
   }
   $("settingsEmpty").hidden = false;
   route(); refresh();
-  if (s.fileB64 && s.fileName) await loadFile(b64ToFile(s.fileB64, s.fileName), { restoring: true });
+  try {
+    if (s.table?.names) {
+      state.dirty = !!s.dirty;
+      openTable(TeamEngine.validate(TeamEngine.toRows(s.table)), s.sourceName || "giocatori", s);
+    } else if (s.fileB64 && s.fileName) {   // dati salvati da una versione precedente: si converte in tabella
+      openTable(await TeamEngine.loadPlayers(b64ToFile(s.fileB64, s.fileName)), s.fileName, s);
+      saveTable();
+    }
+  } catch (e) {
+    showError(`Impossibile ripristinare i dati salvati: ${e.message}`);
+  }
   route();
   renderSummary();
 })();

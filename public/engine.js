@@ -161,6 +161,86 @@
     return validate(await readTable(file, filename));
   }
 
+  // ------------------------------------------------------------------ modifica ed export della tabella
+
+  const NAME_HEADER = "Giocatore";
+
+  /** Tabella → righe grezze (intestazione inclusa), lo stesso formato che `validate` accetta. */
+  function toRows(players) {
+    return [[NAME_HEADER, ...players.qualities], ...players.names.map((n, i) => [n, ...players.values[i]])];
+  }
+
+  /**
+   * Applica una modifica alla tabella e la rivalida con le stesse regole del caricamento
+   * (nomi unici, valori numerici, virgola decimale accettata). Non modifica l'originale.
+   *   { op: "set", i, j, value }          valore della qualità j del giocatore i
+   *   { op: "rename", i, name }           nuovo nome del giocatore i
+   *   { op: "add", name, values }         nuovo giocatore in fondo (un valore per qualità)
+   *   { op: "remove", i }                 elimina il giocatore i
+   */
+  function editPlayers(players, edit) {
+    const rows = toRows(players);
+    const row = (i) => {
+      if (!Number.isInteger(i) || i < 0 || i >= players.names.length) throw new InputError("Giocatore inesistente.");
+      return rows[i + 1];
+    };
+    const need = (v, msg) => { if (isBlank(v)) throw new InputError(msg); };
+    switch (edit.op) {
+      case "set": {
+        const r = row(edit.i);
+        if (!Number.isInteger(edit.j) || edit.j < 0 || edit.j >= players.qualities.length) throw new InputError("Qualità inesistente.");
+        need(edit.value, `Manca il valore di '${players.qualities[edit.j]}' per ${players.names[edit.i]}.`);
+        if (!Number.isFinite(toNumber(edit.value))) {
+          throw new InputError(`'${String(edit.value).trim()}' non è un numero ('${players.qualities[edit.j]}' di ${players.names[edit.i]}).`);
+        }
+        r[edit.j + 1] = edit.value;
+        break;
+      }
+      case "rename":
+        need(edit.name, "Il nome del giocatore non può essere vuoto.");
+        row(edit.i)[0] = edit.name;
+        break;
+      case "add": {
+        need(edit.name, "Inserisci il nome del nuovo giocatore.");
+        const vals = edit.values || [];
+        const missing = players.qualities.filter((_, j) => isBlank(vals[j]));
+        if (missing.length) throw new InputError(`Mancano i valori di: ${missing.join(", ")}`);
+        rows.push([edit.name, ...players.qualities.map((_, j) => vals[j])]);
+        break;
+      }
+      case "remove":
+        row(edit.i);
+        if (players.names.length <= 1) throw new InputError("Deve restare almeno un giocatore.");
+        rows.splice(edit.i + 1, 1);
+        break;
+      default:
+        throw new Error(`Modifica sconosciuta: ${edit.op}`);
+    }
+    return validate(rows);
+  }
+
+  /** CSV con separatore "," e punto decimale: si ricarica identico con `loadPlayers`. */
+  function toCSV(players) {
+    const cell = (v) => {
+      const s = String(v);
+      return /[",\r\n]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return toRows(players).map((r) => r.map(cell).join(",")).join("\n") + "\n";
+  }
+
+  /** Foglio Excel della tabella giocatori (per `writeXlsxFile`). */
+  function playersSheet(players) {
+    const [header, ...body] = toRows(players);
+    return {
+      sheet: "Giocatori",
+      data: [
+        header.map((v) => ({ value: String(v), fontWeight: "bold" })),
+        ...body.map(([n, ...vals]) => [{ value: String(n) }, ...vals.map((v) => ({ value: v }))]),
+      ],
+      stickyRowsCount: 1,
+    };
+  }
+
   function suggestKeeper(qualities) {
     return qualities.find((q) => PAROLE_PORTIERE.includes(q.trim().toLowerCase())) ?? null;
   }
@@ -506,6 +586,7 @@
   const api = {
     InputError, MAX_BYTES,
     parseCSV, readTable, validate, loadPlayers, filterPresenti, suggestKeeper,
+    toRows, editPlayers, toCSV, playersSheet,
     normalize, overall, teamSizes, objective, balance, genera,
     describePlayers, calcola, toResponse, excelSheets, makeRng,
   };
