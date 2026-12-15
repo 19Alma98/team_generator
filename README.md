@@ -35,7 +35,14 @@ Opzioni: `-n/--soluzioni` (alternative da mostrare, default 3), `--seed` (risult
 
 ## Interfaccia web
 
-Pagina unica (`public/index.html`) + API Python (`api/index.py`, FastAPI) che usa lo stesso codice della CLI.
+Sito statico in `public/`: **tutto il calcolo avviene nel browser**, quindi non serve nessun backend.
+
+- `public/index.html`: la pagina;
+- `public/engine.js`: porting in JavaScript della logica Python di `src/team_generator`
+  (lettura e validazione del file, normalizzazione, ricerca delle squadre, export Excel);
+- `public/worker.js`: esegue il calcolo in un Web Worker, così la pagina non si blocca;
+- `public/vendor/`: librerie per leggere e scrivere `.xlsx` (read-excel-file, write-excel-file, MIT).
+
 Menu laterale con tre pagine (su telefono diventa una barra in alto):
 
 - **Giocatori**: tabella giocatori × qualità (ordinabile, con ricerca) dove si spunta chi gioca;
@@ -47,12 +54,28 @@ Il file e le scelte restano salvati nel browser di chi usa la pagina (nessun dat
 
 ### In locale
 
+Basta un qualsiasi server statico:
+
 ```bash
-uv sync --extra web
-uv run uvicorn api.index:app --reload
+python3 -m http.server 8000 -d public
 ```
 
 poi apri http://127.0.0.1:8000.
+
+L'API Python (`api/index.py`, FastAPI) resta disponibile per prove locali e usa lo stesso codice della CLI:
+
+```bash
+uv sync --extra web
+uv run uvicorn api.index:app --reload    # API su /api/*, documentazione su /api/docs
+```
+
+### Python e JavaScript allineati
+
+La logica esiste in due versioni: Python (`src/team_generator`, per CLI, API locale e test) e
+JavaScript (`public/engine.js`, per il sito). Se si cambia l'algoritmo, va cambiato in entrambe.
+`tests/test_engine_js.py` (richiede Node.js) controlla che diano gli stessi risultati: lettura file,
+messaggi d'errore, normalizzazione, punteggi e qualità delle squadre trovate.
+Se si modifica `esempi/giocatori.csv`, va copiato anche in `public/giocatori-esempio.csv`.
 
 ### Deploy su Vercel
 
@@ -62,8 +85,8 @@ poi apri http://127.0.0.1:8000.
 
 Oppure da terminale: `npm i -g vercel && vercel` (e `vercel --prod` per la produzione).
 
-File coinvolti: `vercel.json` (pagina statica da `public/`, tutte le `/api/*` verso `api/index.py`),
-`requirements.txt` (dipendenze della funzione), `.python-version`.
+Viene pubblicata solo la cartella `public/` (`vercel.json`); `.vercelignore` esclude la parte Python,
+quindi non viene creata nessuna funzione serverless.
 
 ## Come funziona
 
@@ -82,5 +105,5 @@ Tutti i parametri sono descritti in [`esempi/config.yaml`](esempi/config.yaml).
 
 ```bash
 uv sync --extra dev
-uv run pytest            # include i test dell'API web
+uv run pytest            # include i test dell'API locale e il confronto Python ↔ JavaScript
 ```

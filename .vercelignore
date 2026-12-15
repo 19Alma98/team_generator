@@ -1,4 +1,13 @@
+# Su Vercel si pubblica solo il sito statico in public/ (il calcolo gira nel browser).
+# La parte Python (CLI, API FastAPI per prove locali, test) non viene caricata.
+api/
+src/
 tests/
+esempi/
+pyproject.toml
+uv.lock
+requirements.txt
+.python-version
 .venv/
 .pytest_cache/
 **/__pycache__/
