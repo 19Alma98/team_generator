@@ -446,7 +446,6 @@
           <div class="file-actions">
             <button class="btn" id="dlCsv" type="button">Scarica CSV</button>
             <button class="btn" id="dlXlsx" type="button">Scarica Excel</button>
-            <button class="btn" id="changeFile" type="button">Carica un altro file</button>
           </div>
         </div>
       </div>
@@ -1030,8 +1029,6 @@ $("manualGo").addEventListener("click", async () => {
   go("giocatori");
   showAddForm();
 });
-$("changeFile").addEventListener("click", () => { $("fileInput").value = ""; $("fileInput").click(); });
-
 // export dei dati (con le eventuali modifiche): CSV o Excel, stesso formato accettato dal caricamento
 function exportName(ext) { return (state.source || "giocatori").replace(/\.[^.]+$/, "") + ext; }
 function exported() { state.dirty = false; saveTable(); renderFileInfo(); }
