@@ -36,15 +36,19 @@
     color-scheme: light;
   }
   :root[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #121212; --surface: #1a1a1a; --sunken: #161616;
-      --ink: #ececea; --ink-2: #b5b5b0; --ink-3: #7c7c77;
-      --line: #2e2e2c; --line-strong: #ececea;
-      --accent: #34a866; --accent-ink: #0b0b0b; --accent-tint: #18291f;
-      --danger: #ff7b72; --danger-tint: #2d1715;
-      --t1: #6f9cf0; --t2: #ff8a80; --t3: #4cc27c; --t4: #e8955a; --t5: #b48ae0; --t6: #4fb6c0;
-      --on-team: #0b0b0b;
+    /* "maglia rovesciata": sfondo blu del logo, azioni in bianco */
+    color-scheme: dark;
+    --bg: #111a33; --surface: #18223f; --sunken: #141e3a;
+    --ink: #eef0f6; --ink-2: #bcc3d8; --ink-3: #8a93b3;
+    --line: #2a355c; --line-strong: #eef0f6;
+    --accent: #ffffff; --accent-ink: #1c2a5c; --accent-tint: #24305a;
+    --danger: #ff8a80; --danger-tint: #3a1d22;
+    --t1: #6f9cf0; --t2: #ff8a80; --t3: #4cc27c; --t4: #e8955a; --t5: #b48ae0; --t6: #4fb6c0;
+    --on-team: #0b0f1c;
   }
+  /* sul bianco "brightness" non si vede: in hover i pulsanti principali diventano azzurro chiaro */
+  :root[data-theme="dark"] .go:hover:not(:disabled),
+  :root[data-theme="dark"] .btn.primary:hover:not(:disabled) { filter: none; background: #dfe5f6; border-color: #dfe5f6; }
   *, *::before, *::after { box-sizing: border-box; border-radius: 0; }
   html, body { height: 100%; }
   body {
