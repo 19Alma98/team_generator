@@ -373,6 +373,7 @@
   .why li:last-child { border-bottom: 0; }
   .why li b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-bottom: 2px; }
   .why-intro { margin: 0 0 6px; color: var(--ink-2); font-size: 13px; }
+  .why-intro.why-lead { color: var(--ink); font-size: 15px; margin-bottom: 8px; }
   details.nums { margin-top: 12px; border: 1px solid var(--line); }
   details.nums > summary { cursor: pointer; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
   details.nums table { font-size: 13px; }
@@ -1811,48 +1812,145 @@ function teamContext(sol) {
 }
 const listIt = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`;
 
+/** Hash stabile di una stringa (FNV-1a): serve a scegliere sempre la stessa frase per la stessa squadra. */
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+/** Sceglie una variante in modo deterministico: stessa squadra e stessa voce → stessa frase. */
+const pickFrom = (seed) => (slot, variants) => variants[hashStr(`${seed}|${slot}`) % variants.length];
+
 function explainTeam(sol, ti, ctx) {
   const t = sol.squadre[ti], others = sol.squadre.filter((_, i) => i !== ti);
+  const pick = pickFrom(`${t.nome}|${t.giocatori.map((g) => g.nome).sort().join(",")}`);
   const items = [];
   const item = (title, text) => items.push(el("li", {}, el("b", {}, title), text));
 
   // forza complessiva
   const r = (ctx.eff[ti] - stats(ctx.eff).m) / ctx.pSd;
-  let forza = Math.abs(r) < 0.1 ? "In linea con le altre squadre."
-    : Math.abs(r) < 0.3 ? (r > 0 ? "Appena sopra le altre squadre, di poco." : "Appena sotto le altre squadre, di poco.")
-    : (r > 0 ? "Un po' più forte delle altre: è la combinazione più vicina all'equilibrio che si è trovata." : "Un po' più debole delle altre: è la combinazione più vicina all'equilibrio che si è trovata.");
+  let forza;
+  if (Math.abs(r) < 0.1) forza = pick("forza0", [
+    "In linea con le altre squadre.",
+    "Praticamente alla pari con le altre squadre.",
+    "Sulla carta vale quanto le altre: differenze minime.",
+    "Equilibrata: la forza complessiva è quasi identica a quella delle altre.",
+  ]);
+  else if (Math.abs(r) < 0.3) forza = r > 0 ? pick("forza1+", [
+    "Appena sopra le altre squadre, di poco.",
+    "Leggermente più forte delle altre, ma la differenza è piccola.",
+    "Un filo sopra le altre: niente che si noti in campo.",
+  ]) : pick("forza1-", [
+    "Appena sotto le altre squadre, di poco.",
+    "Leggermente più debole delle altre, ma la differenza è piccola.",
+    "Un filo sotto le altre: niente che si noti in campo.",
+  ]);
+  else forza = r > 0 ? pick("forza2+", [
+    "Un po' più forte delle altre: è la combinazione più vicina all'equilibrio che si è trovata.",
+    "Parte un po' avvantaggiata: con questi giocatori non si è trovato un equilibrio migliore.",
+    "Qualcosa in più delle altre: è il meglio che si poteva fare con questo gruppo.",
+  ]) : pick("forza2-", [
+    "Un po' più debole delle altre: è la combinazione più vicina all'equilibrio che si è trovata.",
+    "Parte un po' svantaggiata: con questi giocatori non si è trovato un equilibrio migliore.",
+    "Qualcosa in meno delle altre: è il meglio che si poteva fare con questo gruppo.",
+  ]);
   const othersForza = stats(others.map((o) => o.forza)).m;
   const size = ctx.sizes[ti];
   if (ctx.maxSize !== ctx.minSize) {
-    if (size > ctx.minSize) forza += t.forza < othersForza
-      ? " Ha un giocatore in più: per compensare, i suoi giocatori sono in media un po' meno forti."
-      : " Ha un giocatore in più delle altre.";
-    else forza += t.forza > othersForza
-      ? " Ha un giocatore in meno: per compensare, i suoi giocatori sono in media un po' più forti."
-      : " Ha un giocatore in meno delle altre.";
+    if (size > ctx.minSize) forza += " " + (t.forza < othersForza ? pick("piu+", [
+      "Ha un giocatore in più: per compensare, i suoi giocatori sono in media un po' meno forti.",
+      "Gioca con un uomo in più, bilanciato da giocatori in media un po' meno forti.",
+      "L'uomo in più è compensato da una media dei giocatori un po' più bassa.",
+    ]) : pick("piu", [
+      "Ha un giocatore in più delle altre.",
+      "E gioca con un uomo in più rispetto alle altre.",
+    ]));
+    else forza += " " + (t.forza > othersForza ? pick("meno+", [
+      "Ha un giocatore in meno: per compensare, i suoi giocatori sono in media un po' più forti.",
+      "Gioca con un uomo in meno, bilanciato da giocatori in media un po' più forti.",
+      "L'uomo in meno è compensato da una media dei giocatori un po' più alta.",
+    ]) : pick("meno", [
+      "Ha un giocatore in meno delle altre.",
+      "E gioca con un uomo in meno rispetto alle altre.",
+    ]));
   }
   item("Forza", forza);
 
   // qualità in cui spicca o è più scarsa rispetto alle altre squadre
+  let strong = [], weak = [];
   const qs = state.data.qualita.filter((q) => q !== ctx.keeperCol && ctx.qSd[q]);
   if (qs.length) {
     const rel = qs.map((q) => ({ q, r: (t.medie[q] - stats(others.map((o) => o.medie[q])).m) / ctx.qSd[q] }));
-    const strong = rel.filter((x) => x.r >= 0.3).sort((a, b) => b.r - a.r).slice(0, 3).map((x) => x.q);
-    const weak = rel.filter((x) => x.r <= -0.3).sort((a, b) => a.r - b.r).slice(0, 3).map((x) => x.q);
-    if (!strong.length && !weak.length) item("Qualità", "Simile alle altre squadre in tutte le qualità.");
+    strong = rel.filter((x) => x.r >= 0.3).sort((a, b) => b.r - a.r).slice(0, 3).map((x) => x.q);
+    weak = rel.filter((x) => x.r <= -0.3).sort((a, b) => a.r - b.r).slice(0, 3).map((x) => x.q);
+    if (!strong.length && !weak.length) item("Qualità", pick("qual0", [
+      "Simile alle altre squadre in tutte le qualità.",
+      "Nessuna qualità in cui si stacca dalle altre: è una squadra completa.",
+      "Ben distribuita: in ogni qualità è vicina alle altre squadre.",
+    ]));
     else {
-      if (strong.length) item("Punti forti", `Più forte delle altre in ${listIt(strong)}.`);
-      if (weak.length) item("Punti deboli", `Meno forte delle altre in ${listIt(weak)}.`);
+      const s = listIt(strong), w = listIt(weak);
+      if (strong.length) item("Punti forti", pick("forti", [
+        `Più forte delle altre in ${s}.`,
+        `Dà il meglio in ${s}.`,
+        `Rispetto alle altre ha qualcosa in più in ${s}.`,
+        `È qui che fa la differenza: ${s}.`,
+      ]));
+      if (weak.length) item("Punti deboli", pick("deboli", [
+        `Meno forte delle altre in ${w}.`,
+        `Soffre un po' in ${w}.`,
+        `Rispetto alle altre ha qualcosa in meno in ${w}.`,
+        `Da tenere d'occhio: ${w}.`,
+      ]));
     }
   }
 
   const keepers = t.giocatori.filter((g) => g.portiere).map((g) => g.nome);
   if (keepers.length && ctx.keeperCol) {
-    item("Portiere", `${listIt(keepers)}: i migliori in «${ctx.keeperCol}» vengono messi uno per squadra.`);
+    const k = listIt(keepers), q = ctx.keeperCol;
+    item("Portiere", pick("porta", [
+      `${k}: i migliori in «${q}» vengono messi uno per squadra.`,
+      `${k}, uno dei migliori in «${q}»: ogni squadra ne ha uno.`,
+      `Tra i pali ${k}: i più forti in «${q}» sono divisi uno per squadra.`,
+    ]));
   }
 
   const top = [...t.giocatori].sort((a, b) => b.forza - a.forza).filter((g) => g.forza > 0).slice(0, 2).map((g) => g.nome);
-  if (top.length) item("Giocatori di punta", `${listIt(top)}. Gli altri sono stati scelti per pareggiare la forza con le altre squadre.`);
+  if (top.length) {
+    const p = listIt(top), one = top.length === 1;
+    item("Giocatori di punta", pick("top", [
+      `${p}. Gli altri sono stati scelti per pareggiare la forza con le altre squadre.`,
+      `${one ? `Il riferimento è ${p}` : `I riferimenti sono ${p}`}; attorno, giocatori scelti per pareggiare la forza.`,
+      `${p} ${one ? "è il nome più forte" : "sono i nomi più forti"}; il resto della rosa serve a bilanciare le altre squadre.`,
+      `${one ? `Spicca ${p}` : `Spiccano ${p}`}. Gli altri completano la squadra tenendo le forze pari.`,
+    ]));
+  }
+
+  // sintesi in apertura: collega i fatti principali in una frase
+  const leader = top.length ? top[0] : null;
+  let sintesi;
+  if (strong.length && weak.length) sintesi = pick("sint-fd", [
+    `Una squadra che punta su ${listIt(strong.slice(0, 2))} e concede qualcosa in ${listIt(weak.slice(0, 2))}.`,
+    `Forte in ${listIt(strong.slice(0, 2))}, meno in ${listIt(weak.slice(0, 2))}: un profilo ben definito.`,
+  ]);
+  else if (strong.length) sintesi = pick("sint-f", [
+    `Una squadra che punta su ${listIt(strong.slice(0, 2))}, senza veri punti deboli.`,
+    `Si fa notare in ${listIt(strong.slice(0, 2))} e nel resto tiene il passo delle altre.`,
+  ]);
+  else if (weak.length) sintesi = pick("sint-d", [
+    `Una squadra senza picchi, un po' più scarsa in ${listIt(weak.slice(0, 2))}.`,
+    `Regolare in quasi tutto, con qualcosa in meno in ${listIt(weak.slice(0, 2))}.`,
+  ]);
+  else sintesi = pick("sint-0", [
+    "Una squadra equilibrata in tutti i reparti.",
+    "Nessun reparto che spicca o che manca: una squadra regolare.",
+    "Un gruppo omogeneo, senza punti forti o deboli evidenti.",
+  ]);
+  if (leader) sintesi += " " + pick("sint-lead", [
+    `Il giocatore di riferimento è ${leader}.`,
+    `Il punto di riferimento è ${leader}.`,
+    `Molto passa da ${leader}.`,
+  ]);
 
   const fmtMean = (x) => x.toFixed(2).replace(".", ",");
   const nums = el("details", { class: "nums" },
@@ -1876,6 +1974,7 @@ function explainTeam(sol, ti, ctx) {
   );
 
   return [
+    el("p", { class: "why-intro why-lead" }, sintesi),
     el("p", { class: "why-intro" }, "Le squadre sono costruite perché forza complessiva e qualità siano il più possibile simili."),
     el("ul", { class: "why" }, items),
     nums,
