@@ -442,24 +442,27 @@
       background: var(--surface); border-bottom: 1px solid var(--line);
     }
     .side > nav > .nav { flex: 1; min-width: 0; }
-    .theme-toggle { margin-top: 0; width: 48px; flex-shrink: 0; justify-content: center; padding: 0; border-top: 0; border-left: 1px solid var(--line); }
+    .theme-toggle {
+      margin-top: 0; width: 44px; min-height: 48px; height: 48px; flex-shrink: 0;
+      justify-content: center; align-items: center; padding: 0;
+      border-top: 0; border-left: 1px solid var(--line);
+    }
     .theme-toggle .theme-label { display: none; }
     .nav { display: grid; grid-template-columns: repeat(4, 1fr); align-items: stretch; padding: 0; }
-    .nav li { min-width: 0; display: flex; flex-direction: column; }
+    .nav li { min-width: 0; display: flex; }
     .nav a {
       flex: 1 1 auto; width: 100%; box-sizing: border-box;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      height: 56px; padding: 8px 4px; border-left: 0; border-bottom: 3px solid transparent;
-      font-size: 12px; text-align: center; line-height: 1.2;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 48px; height: 48px; padding: 0 2px; border-left: 0; border-bottom: 3px solid transparent;
+      font-size: 12px; text-align: center; line-height: 1.15;
     }
     .nav a[aria-current="page"] { border-bottom-color: var(--accent); }
-    .nav .idx { display: none; }
+    .nav .idx,
+    .nav .meta { display: none; }
     .nav a > span:not(.idx):not(.meta) {
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
-    }
-    .nav .meta {
-      display: block; height: 14px; line-height: 14px; font-size: 11px; max-width: 100%;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      display: block; width: 100%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      text-align: center;
     }
     .side-action {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
