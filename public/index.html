@@ -61,11 +61,11 @@
   }
   .nav a:hover { background: var(--sunken); color: var(--ink); }
   .nav a[aria-current="page"] { color: var(--ink); font-weight: 600; border-left-color: var(--accent); background: var(--sunken); }
-  .nav a[aria-disabled="true"] { color: var(--ink-3); pointer-events: none; }
+  .nav a[aria-disabled="true"] { color: var(--ink-3); pointer-events: none; opacity: .55; }
   .nav .idx { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
   .nav .meta { font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-weight: 400; }
 
-  .side-action { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); padding: 16px 20px; }
+  .side-action { display: flex; flex-direction: column; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 20px; }
   .file-now { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; }
   .file-now .file-line { min-width: 0; flex: 1; font-size: 14px; color: var(--ink-3); }
   .file-now .file-line strong {
@@ -190,6 +190,23 @@
   .stale { border: 1px solid var(--ink-3); border-left: 4px solid var(--danger); background: var(--surface); padding: 10px 14px; margin-bottom: 20px; font-size: 13px; }
   .file-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
+  /* navigazione tra i passi, in fondo a ogni pagina */
+  .page-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .page-foot .grow { flex: 1; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 9px 16px; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--accent); }
+  .btn.primary:disabled { background: var(--sunken); border-color: var(--line); color: var(--ink-3); }
+  .hint { font-size: 13px; color: var(--ink-2); margin: 12px 0 0; }
+  .hint .btn { margin-left: 6px; }
+
+  details.panel > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 16px; }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.panel > summary h2 { margin: 0; font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
+  details.panel > summary h2::before { content: "▸"; display: inline-block; width: 1.2em; font-family: var(--mono); color: var(--ink-3); }
+  details.panel[open] > summary { border-bottom: 1px solid var(--line); }
+  details.panel[open] > summary h2::before { content: "▾"; }
+  details.panel > summary small { color: var(--ink-3); font-size: 12px; }
+
   .drop {
     display: block; border: 1px dashed var(--ink-3); background: var(--surface); padding: 48px 24px;
     text-align: center; cursor: pointer;
@@ -211,6 +228,10 @@
   .field select, .field input[type=number] { width: 100%; }
   .field p { margin: 8px 0 0; font-size: 12px; color: var(--ink-3); }
 
+  .composition .keeper-field { margin-left: auto; min-width: 220px; }
+  .composition .keeper-field label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .composition .keeper-field select { width: 100%; }
+  .composition .keeper-field p { margin: 6px 0 0; font-size: 12px; color: var(--ink-3); }
   .stepper { display: inline-grid; grid-template-columns: 40px 56px 40px; border: 1px solid var(--line-strong); }
   .stepper button { font: inherit; font-size: 18px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; height: 40px; }
   .stepper button:hover:not(:disabled) { background: var(--sunken); }
@@ -301,6 +322,10 @@
     .toolbar .grow { display: none; }
     .counter { margin-left: auto; }
     .page-head { margin-bottom: 16px; }
+    .composition .keeper-field { margin-left: 0; width: 100%; }
+    .page-foot .btn { flex: 1; justify-content: center; }
+    .page-foot .grow { display: none; }
+    .page-foot [data-generate] { display: none; }   /* su mobile c'è già la barra fissa in basso */
   }
 </style>
 </head>
@@ -311,18 +336,18 @@
       <b>Genera le tue squadre</b>
       <span>Squadre equilibrate partendo da una tabella delle qualità</span>
     </div>
-    <div class="side-action">
-      <button class="go" id="go" disabled><span id="goLabel">Genera squadre</span><kbd>Ctrl ↵</kbd></button>
-      <p class="status" id="status"></p>
-    </div>
     <nav>
       <ul class="nav">
         <li><a href="#carica" data-page="carica"><span class="idx">01</span><span>Carica dati</span><span class="meta" id="navFile"></span></a></li>
         <li><a href="#giocatori" data-page="giocatori"><span class="idx">02</span><span>Giocatori</span><span class="meta" id="navPlayers"></span></a></li>
-        <li><a href="#impostazioni" data-page="impostazioni"><span class="idx">03</span><span>Impostazioni<span class="long"> squadra</span></span><span class="meta" id="navTeams"></span></a></li>
-        <li><a href="#riepilogo" data-page="riepilogo"><span class="idx">04</span><span>Riepilogo</span><span class="meta" id="navSummary"></span></a></li>
+        <li><a href="#impostazioni" data-page="impostazioni"><span class="idx">03</span><span>Impostazioni</span><span class="meta" id="navTeams"></span></a></li>
+        <li><a href="#riepilogo" data-page="riepilogo"><span class="idx">04</span><span>Squadre</span><span class="meta" id="navSummary"></span></a></li>
       </ul>
     </nav>
+    <div class="side-action">
+      <button class="go" id="go" disabled><span id="goLabel">Genera squadre</span><kbd>Ctrl ↵</kbd></button>
+      <p class="status" id="status"></p>
+    </div>
   </aside>
 
   <main>
@@ -333,7 +358,7 @@
       <div class="page-head">
         <div>
           <h1>Carica dati</h1>
-          <p>Carica la tabella giocatori × qualità.</p>
+          <p>Parti da un file Excel o CSV con un giocatore per riga e una colonna per ogni qualità.</p>
         </div>
       </div>
 
@@ -345,9 +370,9 @@
             <span id="fileStats"></span>
           </div>
           <div class="file-actions">
-            <button class="btn" id="dlCsv" type="button">Scarica CSV</button>
-            <button class="btn" id="dlXlsx" type="button">Scarica Excel</button>
             <button class="btn" id="changeFile" type="button">Carica un altro file</button>
+            <button class="btn" id="dlCsv" type="button">Esporta giocatori (CSV)</button>
+            <button class="btn" id="dlXlsx" type="button">Esporta giocatori (Excel)</button>
           </div>
         </div>
       </div>
@@ -357,9 +382,10 @@
         <b>Trascina qui il file, oppure fai clic per sceglierlo</b>
         <span>Formati accettati: .xlsx, .csv</span>
       </label>
+      <p class="hint" id="exampleHint">Non hai un file pronto?<button class="btn" id="useExample" type="button">Prova con il file di esempio</button></p>
 
-      <div class="panel" style="margin-top:20px">
-        <header><h2>Come preparare il file</h2></header>
+      <details class="panel" id="formatHelp" style="margin-top:20px" open>
+        <summary><h2>Come preparare il file</h2></summary>
         <div class="body format">
           <ul>
             <li>Prima colonna: <code>nome</code> del giocatore (unico).</li>
@@ -368,8 +394,12 @@
             <li>CSV: separatore <code>,</code> o <code>;</code> (virgola decimale accettata).</li>
             <li>Excel: viene letto il primo foglio.</li>
           </ul>
-          <button class="btn" id="useExample" type="button">Usa il file di esempio</button>
         </div>
+      </details>
+
+      <div class="page-foot" id="footCarica" hidden>
+        <span class="grow"></span>
+        <a class="btn primary" href="#giocatori">Avanti: scegli chi gioca →</a>
       </div>
     </section>
 
@@ -378,7 +408,7 @@
       <div class="page-head">
         <div>
           <h1>Giocatori</h1>
-          <p>Seleziona chi gioca oggi: solo i giocatori spuntati entrano nelle squadre. Con <strong>Modifica dati</strong> puoi cambiare nomi e valori, aggiungere o eliminare giocatori e colonne qualità.</p>
+          <p>Spunta chi gioca oggi: solo i giocatori selezionati entrano nelle squadre.</p>
         </div>
       </div>
 
@@ -390,8 +420,6 @@
       <div id="playersView" hidden>
         <div class="toolbar">
           <input type="search" id="search" placeholder="Cerca giocatore" aria-label="Cerca giocatore" style="width:220px">
-          <button class="btn" id="allOn">Seleziona tutti</button>
-          <button class="btn" id="allOff">Deseleziona tutti</button>
           <button class="btn" id="editToggle" aria-pressed="false">Modifica dati</button>
           <button class="btn" id="addColumn" type="button" hidden>Aggiungi colonna</button>
           <button class="btn" id="editCancel" type="button" hidden>Annulla</button>
@@ -407,6 +435,13 @@
         </div>
         <p class="edit-msg" id="editMsg" role="alert" hidden></p>
         <p class="note" id="playersNote"></p>
+
+        <div class="page-foot">
+          <a class="btn" href="#carica">← Carica dati</a>
+          <span class="grow"></span>
+          <a class="btn" href="#impostazioni">Impostazioni →</a>
+          <button class="btn primary" type="button" data-generate>Genera squadre</button>
+        </div>
       </div>
     </section>
 
@@ -414,8 +449,8 @@
     <section id="page-impostazioni" data-page-section hidden>
       <div class="page-head">
         <div>
-          <h1>Impostazioni squadra</h1>
-          <p>Numero di squadre e criteri di bilanciamento.</p>
+          <h1>Impostazioni</h1>
+          <p>Quante squadre fare e come bilanciarle. I valori predefiniti vanno bene nella maggior parte dei casi.</p>
         </div>
       </div>
 
@@ -426,7 +461,7 @@
 
       <div id="settingsView" hidden>
         <div class="panel">
-          <header><h2>Squadre</h2><small id="sizesNote"></small></header>
+          <header><h2>Numero di squadre</h2><small id="sizesNote"></small></header>
           <div class="body composition">
             <div class="stepper">
               <button id="kMinus" aria-label="Meno squadre">−</button>
@@ -435,17 +470,22 @@
             </div>
             <div class="bars" id="bars" aria-hidden="true"></div>
             <span id="sizes" class="counter"></span>
+            <div class="keeper-field">
+              <label for="keeper">Colonna portiere</label>
+              <select id="keeper"></select>
+              <p>I migliori in questa colonna finiscono uno per squadra.</p>
+            </div>
           </div>
         </div>
 
         <div class="panel">
-          <header><h2>Bilanciamento</h2><button class="btn ghost" id="resetSettings" style="padding:0">Ripristina predefiniti</button></header>
+          <header><h2>Peso delle qualità</h2><button class="btn ghost" id="resetWeights" style="padding:0">Tutti a 1,0</button></header>
+          <div class="table-wrap"><table class="weights"><tbody id="weights"></tbody></table></div>
+        </div>
+
+        <details class="panel" id="advanced">
+          <summary><h2>Opzioni avanzate</h2><small>normalizzazione, uomo in più, tentativi…</small></summary>
           <div class="fields">
-            <div class="field">
-              <label for="keeper">Colonna portiere</label>
-              <select id="keeper"></select>
-              <p>I migliori in questa colonna vengono distribuiti uno per squadra.</p>
-            </div>
             <div class="field">
               <label for="norm">Normalizzazione</label>
               <select id="norm">
@@ -473,14 +513,16 @@
             <div class="field">
               <label for="nSol">Alternative da proporre</label>
               <input type="number" id="nSol" min="1" max="10" value="3">
-              <p>Numero di soluzioni diverse mostrate nel riepilogo.</p>
+              <p>Numero di soluzioni diverse mostrate tra le squadre.</p>
             </div>
           </div>
-        </div>
+          <div class="body" style="border-top:1px solid var(--line)"><button class="btn" id="resetSettings" type="button">Ripristina predefiniti</button></div>
+        </details>
 
-        <div class="panel">
-          <header><h2>Peso delle qualità</h2><button class="btn ghost" id="resetWeights" style="padding:0">Tutti a 1,0</button></header>
-          <div class="table-wrap"><table class="weights"><tbody id="weights"></tbody></table></div>
+        <div class="page-foot">
+          <a class="btn" href="#giocatori">← Giocatori</a>
+          <span class="grow"></span>
+          <button class="btn primary" type="button" data-generate>Genera squadre</button>
         </div>
       </div>
     </section>
@@ -489,7 +531,7 @@
     <section id="page-riepilogo" data-page-section hidden>
       <div class="page-head">
         <div>
-          <h1>Riepilogo</h1>
+          <h1>Squadre</h1>
           <p id="sumMeta">Risultato dell'ultima generazione.</p>
         </div>
         <div class="seg" id="tabs" role="tablist" aria-label="Soluzioni"></div>
@@ -497,11 +539,11 @@
 
       <div id="sumEmpty" class="empty">
         <b>Nessuna squadra generata</b>
-        Carica i dati, seleziona i giocatori, controlla le impostazioni e premi <strong>Genera squadre</strong>.
+        Carica i dati, scegli chi gioca e premi <strong>Genera squadre</strong>.
       </div>
 
       <div id="sumView" hidden>
-        <p class="stale" id="staleNote" hidden>I dati dei giocatori sono stati modificati dopo questa generazione: premi <strong>Rigenera</strong> per aggiornare le squadre.</p>
+        <p class="stale" id="staleNote" hidden>I dati dei giocatori sono stati modificati dopo questa generazione: premi <strong>Genera di nuovo</strong> per aggiornare le squadre.</p>
         <div class="kpis">
           <div class="kpi"><small>Squilibrio</small><b id="kImb"></b><span>più basso = più equilibrate</span></div>
           <div class="kpi"><small>Scarto di forza</small><b id="kGap"></b><span>squadra più forte − più debole</span></div>
@@ -517,9 +559,11 @@
         </div>
 
         <div class="actions">
-          <button class="btn solid" id="copy">Copia Squadre</button>
-          <button class="btn" id="xlsx">Scarica Excel</button>
-          <button class="btn" id="regen">Rigenera</button>
+          <button class="btn primary" id="copy">Copia squadre</button>
+          <button class="btn" id="xlsx">Scarica squadre (Excel)</button>
+          <span class="grow" style="flex:1"></span>
+          <a class="btn" href="#giocatori">Cambia giocatori</a>
+          <button class="btn" id="regen">Genera di nuovo</button>
         </div>
         <p class="note">Forza relativa: 0 = giocatore nella media del gruppo selezionato.</p>
       </div>
@@ -987,13 +1031,14 @@ function renderPlayers() {
   const keeper = keeperCol();
   const editing = state.editing;
   table.classList.toggle("editing", editing);
+  table.style.minWidth = `${44 + 40 + 140 + state.qualities.length * 64 + 36}px`;   // su schermi stretti scorre invece di troncare i numeri
   $("editToggle").setAttribute("aria-pressed", String(editing));
   $("editToggle").textContent = editing ? "Fine modifica" : "Modifica dati";
   $("addColumn").hidden = !editing;
   $("editCancel").hidden = !editing;
   $("playersNote").textContent = editing
     ? "Modifica: clic su un valore per cambiarlo (Invio = riga sotto, Esc = annulla). Puoi aggiungere o eliminare colonne qualità: prima di Fine modifica tutti i valori devono essere numerici. Le modifiche restano in questo browser: per conservarle scaricale da Carica dati."
-    : "Clic sull'intestazione per ordinare. Clic su una riga per includere o escludere il giocatore.";
+    : "Clic su una riga per includere o escludere il giocatore · clic sull'intestazione per ordinare · Modifica dati per cambiare nomi, valori e colonne.";
   if (!editing) editError("");
 
   const arrow = (c) => state.sort.col === c ? (state.sort.dir > 0 ? "↑" : "↓") : "";
@@ -1166,8 +1211,6 @@ function setAll(on) {
   for (const p of state.players) if (!f || p.toLowerCase().includes(f)) on ? state.present.add(p) : state.present.delete(p);
   save({ present: [...state.present] }); renderPlayers(); refresh();
 }
-$("allOn").addEventListener("click", () => setAll(true));
-$("allOff").addEventListener("click", () => setAll(false));
 $("search").addEventListener("input", (e) => { state.filter = e.target.value; renderPlayers(); });
 
 // ---------- 03 impostazioni ----------
@@ -1237,9 +1280,8 @@ function refresh() {
   $("kOut").textContent = k;
   $("kMinus").disabled = k <= 2;
   $("kPlus").disabled = k >= Math.min(20, Math.max(2, n));
-  const fileLabel = loaded ? state.source : "";
-  $("navFile").textContent = loaded ? (fileLabel.length > 14 ? fileLabel.slice(0, 12) + "…" : fileLabel) : "";
-  $("navFile").title = fileLabel;
+  $("navFile").textContent = loaded ? "✓" : "";
+  $("navFile").title = loaded ? state.source : "";
   $("navPlayers").textContent = loaded ? `${n}/${state.players.length}` : "";
   $("navTeams").textContent = loaded ? `${k} squadre` : "";
   $("navSummary").textContent = state.data ? `${state.data.soluzioni.length} sol.` : "";
@@ -1253,6 +1295,16 @@ function refresh() {
   $("status").textContent = msg; $("status").classList.toggle("warn", warn);
   $("go").disabled = !ok || state.busy;
   $("regen").disabled = !ok || state.busy;
+  document.querySelectorAll("[data-generate]").forEach((b) => { b.disabled = !ok || state.busy; });
+
+  // passi non ancora raggiungibili: disattivati nel menu
+  const navOff = { giocatori: !loaded, impostazioni: !loaded, riepilogo: !state.data };
+  document.querySelectorAll(".nav a").forEach((a) => {
+    if (navOff[a.dataset.page]) a.setAttribute("aria-disabled", "true"); else a.removeAttribute("aria-disabled");
+  });
+  // pagina Carica: a file caricato contano i dati attuali, non la zona di caricamento
+  $("drop").hidden = loaded; $("exampleHint").hidden = loaded; $("footCarica").hidden = !loaded;
+  if (loaded && !refresh.helpClosed) { $("formatHelp").open = false; refresh.helpClosed = true; }
 
   $("sizes").textContent = n >= k ? sizesText(n, k) : `servono almeno ${k} giocatori`;
   $("sizesNote").textContent = `${n} giocatori selezionati`;
@@ -1291,6 +1343,7 @@ async function generate() {
   }
 }
 $("go").addEventListener("click", generate);
+document.querySelectorAll("[data-generate]").forEach((b) => b.addEventListener("click", generate));
 $("regen").addEventListener("click", generate);
 document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); generate(); } });
 
@@ -1317,7 +1370,7 @@ function renderSummary() {
   $("tabs").replaceChildren(...d.soluzioni.map((s, i) => el("button", {
     role: "tab", "aria-selected": String(i === state.sol),
     onclick: () => { state.sol = i; renderSummary(); },
-  }, i === 0 ? "Miglior Ricerca" : `Alternativa ${i}`, el("span", { class: "num" }, s.squilibrio.toFixed(3)))));
+  }, i === 0 ? "Migliore" : `Alternativa ${i}`, el("span", { class: "num" }, s.squilibrio.toFixed(3)))));
 
   const sol = d.soluzioni[state.sol];
   const at = state.generatedAt ? state.generatedAt.toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "";
@@ -1381,7 +1434,7 @@ $("copy").addEventListener("click", async () => {
 $("xlsx").addEventListener("click", async () => {
   try {
     if (!state.sheets) {   // risultato ripristinato: stesso seed e stessi dati → stesse squadre
-      if (state.stale) throw new Error("I dati sono cambiati dopo questa generazione: premi Rigenera per scaricare l'Excel.");
+      if (state.stale) throw new Error("I dati sono cambiati dopo questa generazione: premi Genera di nuovo per scaricare l'Excel.");
       state.sheets = (await calcola(state.lastParams)).sheets;
     }
     await loadWriter();
