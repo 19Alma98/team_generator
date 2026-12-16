@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palette dal logo – anteprima</title>
+<style>
+  body { margin: 0; padding: 28px; background: #e9e9ec; color: #111; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro { margin: 0 0 28px; color: #444; max-width: 70ch; }
+  section.variant { margin-bottom: 40px; }
+  section.variant > h2 { margin: 0; font-size: 18px; }
+  section.variant > p { margin: 2px 0 12px; color: #444; max-width: 80ch; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+  .chips span { display: inline-flex; align-items: center; gap: 6px; font: 12px ui-monospace, Menlo, monospace; background: #fff; border: 1px solid #ccc; padding: 3px 8px 3px 3px; }
+  .chips i { width: 16px; height: 16px; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
+
+  /* ---------- mock dell'app ---------- */
+  .app { display: grid; grid-template-columns: 170px 1fr; min-height: 380px; background: var(--bg); color: var(--ink); border: 1px solid #bbb; font-size: 13px; }
+  .app .side { background: var(--side-bg, var(--surface)); color: var(--side-ink, var(--ink)); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .app .brand { padding: 14px; border-bottom: 1px solid var(--side-line, var(--line)); }
+  .app .brand b { display: block; font-size: 13px; }
+  .app .brand small { color: var(--side-ink-3, var(--ink-3)); font-size: 11px; }
+  .app .nav a { display: block; padding: 8px 14px; color: var(--side-ink-2, var(--ink-2)); border-left: 3px solid transparent; text-decoration: none; }
+  .app .nav a.on { color: var(--side-ink, var(--ink)); font-weight: 600; border-left-color: var(--side-accent, var(--accent)); background: var(--side-sunken, var(--sunken)); }
+  .app .go { margin: auto 12px 12px; padding: 11px 12px; background: var(--side-cta, var(--cta, var(--accent))); color: var(--side-cta-ink, var(--cta-ink, var(--accent-ink))); font-weight: 600; text-align: left; }
+  .app main { padding: 16px 18px; min-width: 0; }
+  .app .head { border-bottom: 1px solid var(--line-strong); padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: end; gap: 8px; }
+  .app h3 { margin: 0; font-size: 17px; }
+  .app .head p { margin: 2px 0 0; color: var(--ink-2); font-size: 12px; }
+  .app .btn { display: inline-block; padding: 5px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 12px; }
+  .app .btn.primary { background: var(--cta, var(--accent)); color: var(--cta-ink, var(--accent-ink)); border-color: var(--cta, var(--accent)); font-weight: 600; }
+  .app .verdict { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 10px; }
+  .app .verdict::before { content: ""; width: 9px; height: 9px; background: var(--accent); }
+  .app .teams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .app .team { background: var(--surface); border: 1px solid var(--line); }
+  .app .team header { background: var(--tc); color: var(--on-team); padding: 6px 8px; font-weight: 600; }
+  .app .team li { list-style: none; padding: 4px 8px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 4px; }
+  .app .team ol { margin: 0; padding: 0; }
+  .app .tag { font: 600 9px/1 ui-monospace, monospace; padding: 2px 4px; border: 1px solid var(--accent); color: var(--accent); }
+  .app .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .app .meta { color: var(--ink-3); font-size: 11px; }
+  .app .error { border: 1px solid var(--danger); border-left-width: 4px; background: var(--danger-tint); color: var(--danger); padding: 5px 8px; font-size: 12px; }
+  .app .swatches { display: flex; gap: 4px; margin-top: 10px; }
+  .app .swatches i { flex: 1; height: 18px; }
+  .label { font: 600 11px ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 4px; color: #555; }
+
+  /* ---------- palette ---------- */
+  .teams-light { --t1: #2456b8; --t2: #b3261e; --t3: #146c3c; --t4: #a94e12; --t5: #6d3a96; --t6: #1d6f78; --on-team: #fff; }
+  .teams-dark  { --t1: #6f9cf0; --t2: #ff8a80; --t3: #4cc27c; --t4: #e8955a; --t5: #b48ae0; --t6: #4fb6c0; --on-team: #0b0f1c; }
+  .navy-light {
+    --bg: #f3f4f7; --surface: #ffffff; --sunken: #f6f7fa;
+    --ink: #10162b; --ink-2: #454b60; --ink-3: #6f768a;
+    --line: #d8dbe3; --line-strong: #10162b;
+    --accent: #1c2a5c; --accent-ink: #ffffff; --accent-tint: #e7eaf3;
+    --danger: #b42318; --danger-tint: #fbeae8;
+  }
+  .navy-dark {
+    --bg: #0b0f1c; --surface: #121829; --sunken: #0f1424;
+    --ink: #eceef4; --ink-2: #b3b8c7; --ink-3: #7b8296;
+    --line: #262d42; --line-strong: #eceef4;
+    --accent: #8fa7e6; --accent-ink: #0b0f1c; --accent-tint: #1a2340;
+    --danger: #ff7b72; --danger-tint: #2d1715;
+  }
+  /* B: come A, ma il pulsante principale è giallo */
+  .gold-light { --cta: #f2b705; --cta-ink: #10162b; }
+  .gold-dark  { --cta: #f5c542; --cta-ink: #0b0f1c; }
+  /* C: barra laterale blu notte come la maglia rovesciata */
+  .side-navy-light { --side-bg: #1c2a5c; --side-ink: #ffffff; --side-ink-2: #c9d0e6; --side-ink-3: #9aa5c8; --side-line: #2f3f78; --side-sunken: #24346d; --side-accent: #ffffff; --side-cta: #ffffff; --side-cta-ink: #1c2a5c; }
+  .side-navy-dark  { --side-bg: #141c38; --side-ink: #eceef4; --side-ink-2: #b3b8c7; --side-ink-3: #8790b0; --side-line: #26305a; --side-sunken: #1c2648; --side-accent: #8fa7e6; }
+  /* Attuale */
+  .now-light { --bg:#f2f2f0; --surface:#fff; --sunken:#f7f7f5; --ink:#141414; --ink-2:#4a4a48; --ink-3:#85857f; --line:#d9d9d4; --line-strong:#141414; --accent:#146c3c; --accent-ink:#fff; --accent-tint:#e6f0ea; --danger:#a3221a; --danger-tint:#f8e9e7;
+               --t1:#146c3c; --t2:#1f4fa3; --t3:#b0541c; --t4:#6d3a96; --t5:#7a6c14; --t6:#237a83; --on-team:#fff; }
+  .now-dark { --bg:#121212; --surface:#1a1a1a; --sunken:#161616; --ink:#ececea; --ink-2:#b5b5b0; --ink-3:#7c7c77; --line:#2e2e2c; --line-strong:#ececea; --accent:#34a866; --accent-ink:#0b0b0b; --accent-tint:#18291f; --danger:#ff7b72; --danger-tint:#2d1715;
+              --t1:#34a866; --t2:#5b8ee6; --t3:#e08a4f; --t4:#a77ad1; --t5:#cbb84e; --t6:#4fb6c0; --on-team:#0b0b0b; }
+</style>
+</head>
+<body>
+<h1>Colori dal logo “Bomber della Domenica”</h1>
+<p class="intro">Il logo è blu scuro su bianco: tre modi di usarlo nell'app, ciascuno in tema chiaro e scuro. In fondo c'è la palette attuale per confronto. I colori delle squadre sono gli stessi per A, B e C (blu, rosso, verde, arancio, viola, ottanio) e hanno tutti contrasto sufficiente col testo sopra.</p>
+
+<section class="variant">
+  <h2>A · Blu divisa</h2>
+  <p>Il blu del logo diventa il colore principale (pulsanti, voce attiva, dettagli); i grigi prendono una leggera sfumatura blu. Sobrio e coerente con la maglia.</p>
+  <div class="chips"><span><i style="background:#1c2a5c"></i>#1c2a5c</span><span><i style="background:#8fa7e6"></i>#8fa7e6 (scuro)</span><span><i style="background:#f3f4f7"></i>#f3f4f7</span><span><i style="background:#0b0f1c"></i>#0b0f1c</span></div>
+  <div class="pair">
+    <div><p class="label">Chiaro</p><div class="mock navy-light teams-light"></div></div>
+    <div><p class="label">Scuro</p><div class="mock navy-dark teams-dark"></div></div>
+  </div>
+</section>
+
+<section class="variant">
+  <h2>B · Blu + giallo</h2>
+  <p>Come A, ma il pulsante “Genera squadre” e gli altri pulsanti principali sono gialli: si vedono subito e danno un tocco più sportivo. Il giallo è usato solo per le azioni, il resto resta blu.</p>
+  <div class="chips"><span><i style="background:#1c2a5c"></i>#1c2a5c</span><span><i style="background:#f2b705"></i>#f2b705</span><span><i style="background:#f5c542"></i>#f5c542 (scuro)</span></div>
+  <div class="pair">
+    <div><p class="label">Chiaro</p><div class="mock navy-light teams-light gold-light"></div></div>
+    <div><p class="label">Scuro</p><div class="mock navy-dark teams-dark gold-dark"></div></div>
+  </div>
+</section>
+
+<section class="variant">
+  <h2>C · Barra blu notte</h2>
+  <p>Come A, ma la barra laterale è blu pieno con testo bianco, come la maglia “rovesciata”: l'identità della squadra è più forte, il contenuto resta chiaro e leggibile.</p>
+  <div class="chips"><span><i style="background:#1c2a5c"></i>#1c2a5c</span><span><i style="background:#141c38"></i>#141c38 (scuro)</span></div>
+  <div class="pair">
+    <div><p class="label">Chiaro</p><div class="mock navy-light teams-light side-navy-light"></div></div>
+    <div><p class="label">Scuro</p><div class="mock navy-dark teams-dark side-navy-dark"></div></div>
+  </div>
+</section>
+
+<section class="variant">
+  <h2>Attuale · per confronto</h2>
+  <p>Grigi neutri e verde.</p>
+  <div class="pair">
+    <div><p class="label">Chiaro</p><div class="mock now-light"></div></div>
+    <div><p class="label">Scuro</p><div class="mock now-dark"></div></div>
+  </div>
+</section>
+
+<script>
+  const tpl = `
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><b>Genera le tue squadre</b><small>Bomber della Domenica</small></div>
+      <nav class="nav"><a>Lista</a><a>Giocatori</a><a>Impostazioni</a><a class="on">Squadre</a></nav>
+      <div class="go">Genera squadre</div>
+    </aside>
+    <main>
+      <div class="head"><div><h3>Squadre</h3><p>3 squadre da 5 giocatori</p></div><span class="btn">Scarica Excel</span></div>
+      <div class="verdict">Squadre molto equilibrate</div>
+      <div class="teams">
+        ${[["Squadra 1","--t1",["Marco","Luca","Paolo"]],["Squadra 2","--t2",["Andrea","Gigi","Teo"]],["Squadra 3","--t3",["Ale","Fede","Simo"]]]
+          .map(([n,c,ps]) => `<div class="team" style="--tc:var(${c})"><header>${n}</header><ol>${ps.map((p,i)=>`<li>${p}${i===0?' <span class="tag">POR</span>':''}</li>`).join("")}</ol></div>`).join("")}
+      </div>
+      <div class="row"><span class="btn primary">Avanti →</span><span class="btn">Indietro</span><span class="meta">Generate alle 10:42</span></div>
+      <div class="error">Manca il valore di “Difesa” per Gigi.</div>
+      <div class="swatches">${[1,2,3,4,5,6].map(i=>`<i style="background:var(--t${i})"></i>`).join("")}</div>
+    </main>
+  </div>`;
+  document.querySelectorAll(".mock").forEach(m => m.innerHTML = tpl);
+</script>
+</body>
+</html>
