@@ -34,13 +34,13 @@ Menu laterale con quattro pagine (su telefono diventa una barra in alto):
 
 - **Lista**: tre modi per avere i giocatori:
   - caricare un file CSV/Excel (istruzioni sul formato e file di esempio in *Come preparare il file*);
-  - **creare la lista a mano**: si scrivono le qualità da valutare (es. solo `Livello`, oppure
-    `Tecnica, Difesa, Porta`) e poi si aggiungono i giocatori uno alla volta;
+  - **creare la lista a mano**, in due passi: prima le **caratteristiche** da valutare (una alla volta,
+    con suggerimenti da toccare: Livello, Tecnica, Attacco…), poi i **giocatori riga per riga**;
   - scaricare i dati attuali (con le modifiche) in CSV o Excel, per riusarli la volta dopo;
 - **Giocatori**: si spunta chi gioca. Su telefono si vedono solo nomi e spunte (*Mostra valori* per
-  vedere anche i numeri). **+ Aggiungi giocatore** apre una scheda con nome e un campo per qualità
-  (precompilati con la media del gruppo) che resta aperta per inserire il giocatore successivo;
-  ✎ su una riga apre la stessa scheda per modificarlo o eliminarlo.
+  vedere anche i numeri). In cima c'è la riga di inserimento (nome + un campo per caratteristica,
+  in grigio la media del gruppo come riferimento): Invio passa al campo successivo e, sull'ultimo,
+  aggiunge il giocatore e riparte dal nome. ✎ su una riga apre la scheda per modificarlo o eliminarlo.
   **Modifica tabella** permette di cambiare tutto in tabella e di aggiungere o eliminare colonne qualità
   (le nuove colonne partono vuote e vanno valorizzate prima di Fine modifica);
   ogni modifica è controllata con le stesse regole del caricamento (nomi unici, valori numerici);

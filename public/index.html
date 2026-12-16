@@ -314,6 +314,28 @@
   .modal-panel.wide { width: min(560px, 100%); }
   .modal-panel .actions { align-items: center; }
 
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 32px; align-items: center; }
+  .chips:empty::before { content: "Nessuna caratteristica: aggiungine almeno una."; color: var(--ink-3); font-size: 13px; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 0 0 10px; height: 32px; background: var(--accent-tint); border: 1px solid var(--accent); color: var(--ink); font-size: 14px; font-weight: 500; }
+  .chip button { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; color: var(--ink-2); font-size: 17px; }
+  .chip button:hover { color: var(--danger); }
+  .chip button:focus-visible { outline: 2px solid var(--accent); }
+  .suggest { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 12px; color: var(--ink-3); }
+  .suggest button { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px dashed var(--ink-3); background: transparent; color: var(--ink-2); cursor: pointer; }
+  .suggest button:hover { border-color: var(--accent); color: var(--ink); }
+  .step { font: 600 11px/1 var(--mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-top: 14px; }
+  #manualGo { margin-top: 14px; align-self: flex-start; padding: 10px 16px; font-size: 14px; }
+
+  .addbar { border-color: var(--accent); }
+  .addbar > header { background: var(--accent-tint); }
+  .addrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .addrow .fld.name { flex: 2 1 200px; }
+  .addrow .fld.val { flex: 0 0 88px; }
+  .addrow .fld.val input { text-align: center; font-family: var(--mono); }
+  .addrow input::placeholder, .qgrid input::placeholder { color: var(--ink-3); opacity: .7; }
+  .addrow .btn { height: 42px; padding: 0 18px; font-size: 14px; }
+  .addbar .edit-msg { margin: 0 16px 16px; }
+
   /* ---------- squadre ---------- */
   .verdict { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; margin: 0 0 16px; }
   .verdict::before { content: ""; width: 10px; height: 10px; flex-shrink: 0; background: var(--vc, var(--accent)); }
@@ -353,7 +375,10 @@
     .modal-panel .actions .btn { padding: 11px 16px; font-size: 14px; }
     .toolbar .btn { padding: 9px 12px; }
     .team header h3 { font-size: 17px; }
-    .toast { left: 14px; right: 14px; bottom: 140px; text-align: center; }
+    .addrow .fld.name { flex-basis: 100%; }
+    .addrow .fld.val { flex: 1 1 calc(33% - 10px); min-width: 80px; }
+    .addrow .btn { flex-basis: 100%; justify-content: center; }
+    .toast { left: 14px; right: 14px; top: 64px; bottom: auto; text-align: center; }
     .shell { grid-template-columns: 1fr; }
     .side { position: sticky; top: 0; height: auto; z-index: 10; border-right: 0; border-bottom: 1px solid var(--line); }
     .brand { display: none; }
@@ -436,12 +461,16 @@
         <div class="choice">
           <span class="choice-icon" aria-hidden="true">✍️</span>
           <b>Crea la lista a mano</b>
-          <span>Scegli cosa valutare, poi aggiungi i giocatori uno alla volta.</span>
-          <div class="row">
-            <input type="text" id="manualQualities" value="Livello" aria-label="Qualità da valutare" autocomplete="off">
-            <button class="btn primary" id="manualGo" type="button">Inizia</button>
-          </div>
-          <span>Una o più qualità separate da virgola, es. <em>Tecnica, Difesa, Porta</em>. Con solo <em>Livello</em> dai un voto unico a ogni giocatore.</span>
+          <span>Prima scegli le caratteristiche da valutare, poi aggiungi i giocatori riga per riga.</span>
+          <span class="step">1 · Caratteristiche</span>
+          <div class="chips" id="qChips" aria-live="polite"></div>
+          <form class="row" id="qForm">
+            <input type="text" id="qNew" placeholder="es. Tecnica" aria-label="Nuova caratteristica" autocomplete="off" enterkeyhint="done">
+            <button class="btn" type="submit">Aggiungi</button>
+          </form>
+          <div class="suggest" id="qSuggest"></div>
+          <span class="step">2 · Giocatori</span>
+          <button class="btn primary" id="manualGo" type="button" disabled>Avanti: aggiungi i giocatori →</button>
         </div>
       </div>
 
@@ -487,6 +516,15 @@
           <span class="grow"></span>
           <span class="counter"><b id="presentN">0</b> di <b id="totalN">0</b> giocano</span>
         </div>
+        <form class="panel addbar" id="addForm" hidden novalidate>
+          <header><h2>Nuovo giocatore</h2><button type="button" class="icon-btn" id="addClose" aria-label="Chiudi inserimento">×</button></header>
+          <div class="body addrow">
+            <label class="fld name"><span>Nome</span><input type="text" id="aName" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
+            <div id="aValues" style="display:contents"></div>
+            <button type="submit" class="btn primary">Aggiungi</button>
+          </div>
+          <p class="edit-msg" id="aError" role="alert" hidden></p>
+        </form>
         <div class="table-wrap">
           <table id="playersTable">
             <thead></thead>
@@ -625,17 +663,16 @@
 <div class="modal" id="playerDialog" hidden role="dialog" aria-modal="true" aria-labelledby="playerTitle">
   <form class="modal-panel wide" id="playerForm" novalidate>
     <div class="body">
-      <h2 class="sheet-title" id="playerTitle">Nuovo giocatore</h2>
+      <h2 class="sheet-title" id="playerTitle">Modifica giocatore</h2>
       <label class="fld"><span>Nome</span><input type="text" id="pName" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
       <div class="qgrid" id="pValues"></div>
-      <p class="note" id="pHint"></p>
       <p class="edit-msg" id="pError" role="alert" hidden></p>
     </div>
     <div class="actions">
-      <button type="button" class="btn ghost danger-text" id="pDelete" hidden>Elimina</button>
+      <button type="button" class="btn ghost danger-text" id="pDelete">Elimina</button>
       <span class="grow"></span>
-      <button type="button" class="btn" id="pCancel">Fine</button>
-      <button type="submit" class="btn solid" id="pSave">Aggiungi</button>
+      <button type="button" class="btn" id="pCancel">Annulla</button>
+      <button type="submit" class="btn solid" id="pSave">Salva</button>
     </div>
   </form>
 </div>
@@ -878,7 +915,8 @@ async function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => { route(); });
-function go(page) { if (location.hash !== `#${page}`) location.hash = page; else route(); }
+// la pagina si mostra subito (non al successivo hashchange), così si può dare il fuoco ai suoi campi
+function go(page) { if (location.hash !== `#${page}`) location.hash = page; route(); }
 
 // ---------- 01 carica dati ----------
 function downloadBlob(blob, name) {
@@ -944,13 +982,40 @@ $("useExample").addEventListener("click", async () => {
   if (!res.ok) return showError("Impossibile scaricare il file di esempio.");
   loadFile(new File([await res.blob()], "giocatori-esempio.csv"));
 });
-// lista creata a mano: si parte da una tabella vuota con le qualità scelte
+// ---------- lista creata a mano: 1) caratteristiche  2) giocatori riga per riga ----------
+const SUGGESTED = ["Livello", "Tecnica", "Attacco", "Difesa", "Resistenza", "Porta"];
+const draftQualities = [];
+function renderDraft() {
+  $("qChips").replaceChildren(...draftQualities.map((q, k) => el("span", { class: "chip" }, q,
+    el("button", { type: "button", "aria-label": `Togli ${q}`, title: "Togli", onclick: () => { draftQualities.splice(k, 1); renderDraft(); } }, "×"))));
+  const left = SUGGESTED.filter((q) => !draftQualities.some((d) => d.toLowerCase() === q.toLowerCase()));
+  $("qSuggest").replaceChildren(...(left.length ? [el("span", {}, "Suggerite:")] : []),
+    ...left.map((q) => el("button", { type: "button", onclick: () => addDraft(q) }, `+ ${q}`)));
+  $("manualGo").disabled = !draftQualities.length;
+}
+function addDraft(raw) {
+  showError("");
+  // si accettano anche più nomi insieme, separati da virgola
+  for (const q of String(raw).split(/[,;]/).map((x) => x.trim()).filter(Boolean)) {
+    if (draftQualities.some((d) => d.toLowerCase() === q.toLowerCase())) { toast(`${q} c'è già`); continue; }
+    draftQualities.push(q);
+  }
+  renderDraft();
+}
+$("qForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!$("qNew").value.trim()) return;
+  addDraft($("qNew").value);
+  $("qNew").value = "";
+  $("qNew").focus();
+});
+renderDraft();
+
 $("manualGo").addEventListener("click", async () => {
   showError("");
-  const qualities = $("manualQualities").value.split(/[,;]/).map((q) => q.trim()).filter(Boolean);
-  if (!qualities.length) return showError("Scrivi almeno una qualità da valutare (es. Livello).");
-  const dup = qualities.filter((q, i) => qualities.indexOf(q) !== i);
-  if (dup.length) return showError(`Qualità duplicate: ${[...new Set(dup)].join(", ")}`);
+  if ($("qNew").value.trim()) { addDraft($("qNew").value); $("qNew").value = ""; }   // scritta ma non aggiunta
+  const qualities = [...draftQualities];
+  if (!qualities.length) return showError("Aggiungi almeno una caratteristica (es. Livello).");
   if (state.table && !(await confirmDialog({
     message: state.dirty
       ? "Hai modificato i dati senza scaricarli: creando una nuova lista le modifiche andranno perse. Continuare?"
@@ -963,7 +1028,7 @@ $("manualGo").addEventListener("click", async () => {
   saveTable();
   renderSummary();
   go("giocatori");
-  openPlayerDialog(null);
+  showAddForm();
 });
 $("changeFile").addEventListener("click", () => { $("fileInput").value = ""; $("fileInput").click(); });
 
@@ -1228,9 +1293,11 @@ function renderPlayers() {
     );
   });
   if (!body.length) body.push(el("tr", {}, el("td", { class: "l", colspan: state.qualities.length + 4, style: "color:var(--ink-3);white-space:normal" },
-    state.players.length ? "Nessun giocatore corrisponde alla ricerca." : "La lista è vuota: tocca «+ Aggiungi giocatore» per inserire il primo.")));
+    state.players.length ? "Nessun giocatore corrisponde alla ricerca." : "La lista è vuota: inserisci il primo giocatore qui sopra.")));
   table.tBodies[0].replaceChildren(...body);
   table.tFoot.replaceChildren();
+  syncAddForm();
+  if (!state.players.length && $("addForm").hidden) showAddForm(false);
   $("presentN").textContent = state.present.size;
 }
 
@@ -1304,79 +1371,113 @@ function openModal(root, onClose) {
 }
 function closeModal(root) { if (root._close) { root._close(); root._close = null; } }
 
-// ---------- scheda giocatore: aggiunta riga per riga e modifica ----------
-let playerDialogIndex = null;   // null = nuovo giocatore
-function pError(msg) { $("pError").textContent = msg || ""; $("pError").hidden = !msg; }
-/** Valore proposto per un nuovo giocatore: media del gruppo arrotondata a 0,5. */
-function groupDefault(j) {
-  const col = state.values.map((r) => r[j]).filter(Number.isFinite);
-  return col.length ? Math.round((col.reduce((a, b) => a + b, 0) / col.length) * 2) / 2 : null;
-}
-function fillPlayerForm(i) {
-  const isNew = i === null;
-  $("playerTitle").textContent = isNew ? "Nuovo giocatore" : "Modifica giocatore";
-  $("pSave").textContent = isNew ? "Aggiungi" : "Salva";
-  $("pCancel").textContent = isNew ? "Fine" : "Annulla";
-  $("pDelete").hidden = isNew;
-  $("pName").value = isNew ? "" : state.players[i];
-  $("pName").removeAttribute("aria-invalid");
+// ---------- campi di un giocatore (riga di inserimento e scheda di modifica) ----------
+function valueFields(container, values, cls) {
   const last = state.qualities.length - 1;
-  $("pValues").replaceChildren(...state.qualities.map((q, j) => el("label", { class: "fld" },
+  container.replaceChildren(...state.qualities.map((q, j) => el("label", { class: `fld ${cls}` },
     el("span", { title: q }, q),
     el("input", {
-      type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "es. 6", "data-j": j,
-      enterkeyhint: j === last ? "done" : "next", value: fmtEdit(isNew ? groupDefault(j) : state.values[i][j]),
+      type: "text", inputmode: "decimal", autocomplete: "off", "data-j": j,
+      enterkeyhint: j === last ? "done" : "next", value: fmtEdit(values ? values[j] : null),
+      placeholder: groupHint(j),
     }),
   )));
-  const hint = isNew && state.players.length ? "Valori già compilati con la media del gruppo: cambia solo quelli che servono." : "";
-  $("pHint").textContent = hint; $("pHint").hidden = !hint;
-  pError("");
 }
-function openPlayerDialog(i = null) {
+/** Suggerimento nel campo vuoto (~media del gruppo, se c'è): resta grigio e non viene salvato. */
+function groupHint(j) {
+  const col = state.values.map((r) => r[j]).filter(Number.isFinite);
+  return col.length ? `~${fmtNum(col.reduce((a, b) => a + b, 0) / col.length)}` : "es. 6";
+}
+/** Legge nome e valori; segnala i campi mancanti (eccezione con il messaggio). */
+function readFields(nameInput, container) {
+  const inputs = [...container.querySelectorAll("input")];
+  [nameInput, ...inputs].forEach((x) => x.removeAttribute("aria-invalid"));
+  if (!nameInput.value.trim()) { nameInput.setAttribute("aria-invalid", "true"); nameInput.focus(); throw new Error("Inserisci il nome del giocatore."); }
+  const blank = inputs.filter((x) => !x.value.trim());
+  if (blank.length) {
+    blank.forEach((x) => x.setAttribute("aria-invalid", "true"));
+    blank[0].focus();
+    throw new Error(`Mancano i valori di: ${blank.map((x) => state.qualities[+x.dataset.j]).join(", ")}`);
+  }
+  return { name: nameInput.value, values: inputs.map((x) => x.value.trim()) };
+}
+/** Invio passa al campo successivo (dal nome: al primo vuoto); sull'ultimo invia il modulo. */
+function enterMovesOn(form, nameInput, container) {
+  form.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    const inputs = [nameInput, ...container.querySelectorAll("input")];
+    const k = inputs.indexOf(e.target);
+    if (k < 0) return;
+    const next = k === 0 ? inputs.slice(1).find((x) => !x.value.trim()) : inputs[k + 1];
+    if (next) { e.preventDefault(); next.focus(); next.select(); }
+  });
+}
+
+// ---------- riga di inserimento: un giocatore dopo l'altro ----------
+let addFieldsKey = null;
+function aError(msg) { $("aError").textContent = msg || ""; $("aError").hidden = !msg; }
+/** Ricostruisce i campi solo se cambiano le caratteristiche (così non si perde quanto scritto). */
+function syncAddForm(force = false) {
+  const key = JSON.stringify(state.qualities);
+  if (!force && key === addFieldsKey) return;
+  addFieldsKey = key;
+  valueFields($("aValues"), null, "val");
+}
+function showAddForm(focus = true) {
+  if (!state.table) return;
+  syncAddForm();
+  $("addForm").hidden = false;
+  $("addPlayer").hidden = true;
+  if (focus) $("aName").focus();
+}
+function hideAddForm() {
+  $("addForm").hidden = true;
+  $("addPlayer").hidden = false;
+  aError("");
+}
+enterMovesOn($("addForm"), $("aName"), $("aValues"));
+$("addForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  try {
+    const { name, values } = readFields($("aName"), $("aValues"));
+    applyEdits([{ op: "add", name, values }]);
+    const added = state.players[state.players.length - 1];
+    aError("");
+    $("aName").value = "";
+    syncAddForm(true);   // campi vuoti, con la nuova media come suggerimento
+    renderPlayers();
+    $("aName").focus();
+    toast(`${added} aggiunto · ${state.players.length} in lista`);
+  } catch (err) { aError(err.message); }
+});
+$("addClose").addEventListener("click", hideAddForm);
+$("addPlayer").addEventListener("click", () => showAddForm());
+
+// ---------- scheda di modifica di un giocatore (✎) ----------
+let playerDialogIndex = null;
+function pError(msg) { $("pError").textContent = msg || ""; $("pError").hidden = !msg; }
+function openPlayerDialog(i) {
   if (!state.table) return;
   playerDialogIndex = i;
-  fillPlayerForm(i);
+  $("playerTitle").textContent = "Modifica giocatore";
+  $("pName").value = state.players[i];
+  $("pName").removeAttribute("aria-invalid");
+  valueFields($("pValues"), state.values[i], "");
+  pError("");
   openModal($("playerDialog"), closePlayerDialog);
   $("pName").focus();
 }
 function closePlayerDialog() { closeModal($("playerDialog")); }
-
-$("playerForm").addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
-  // Invio passa al campo successivo (il primo vuoto, dal nome); sull'ultimo salva
-  const inputs = [$("pName"), ...$("pValues").querySelectorAll("input")];
-  const k = inputs.indexOf(e.target);
-  const next = k === 0 ? inputs.slice(1).find((x) => !x.value.trim()) : inputs[k + 1];
-  if (next) { e.preventDefault(); next.focus(); next.select(); }
-});
+enterMovesOn($("playerForm"), $("pName"), $("pValues"));
 $("playerForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const inputs = [...$("pValues").querySelectorAll("input")];
-  [$("pName"), ...inputs].forEach((x) => x.removeAttribute("aria-invalid"));
-  const name = $("pName").value;
-  const values = inputs.map((x) => x.value.trim());
   try {
-    if (!name.trim()) { $("pName").setAttribute("aria-invalid", "true"); $("pName").focus(); throw new Error("Inserisci il nome del giocatore."); }
-    const blank = inputs.filter((x) => !x.value.trim());
-    if (blank.length) {
-      blank.forEach((x) => x.setAttribute("aria-invalid", "true"));
-      blank[0].focus();
-      throw new Error(`Mancano i valori di: ${blank.map((x) => state.qualities[+x.dataset.j]).join(", ")}`);
-    }
-    if (playerDialogIndex === null) {
-      applyEdits([{ op: "add", name, values }]);
-      const added = state.players[state.players.length - 1];
-      renderPlayers();
-      fillPlayerForm(null);   // pronta per il prossimo giocatore
-      $("pName").focus();
-      toast(`${added} aggiunto · ${state.players.length} in lista`);
-    } else {
-      const i = playerDialogIndex;
-      applyEdits([{ op: "rename", i, name }, ...values.map((value, j) => ({ op: "set", i, j, value }))]);
-      renderPlayers();
-      closePlayerDialog();
-      toast("Giocatore aggiornato");
-    }
+    const { name, values } = readFields($("pName"), $("pValues"));
+    const i = playerDialogIndex;
+    applyEdits([{ op: "rename", i, name }, ...values.map((value, j) => ({ op: "set", i, j, value }))]);
+    renderPlayers();
+    closePlayerDialog();
+    toast("Giocatore aggiornato");
   } catch (err) { pError(err.message); }
 });
 $("pCancel").addEventListener("click", closePlayerDialog);
@@ -1386,7 +1487,6 @@ $("pDelete").addEventListener("click", async () => {
   try { applyEdit({ op: "remove", i }); renderPlayers(); closePlayerDialog(); toast(`${name} eliminato`); }
   catch (e) { pError(e.message); }
 });
-$("addPlayer").addEventListener("click", () => openPlayerDialog(null));
 $("showValues").addEventListener("click", () => { state.showValues = !state.showValues; renderPlayers(); });
 
 $("editToggle").addEventListener("click", async () => {
