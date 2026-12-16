@@ -1633,7 +1633,7 @@ function refresh() {
   $("navFile").title = loaded ? state.source : "";
   $("navPlayers").textContent = loaded ? `${n}/${state.players.length}` : "";
   $("navTeams").textContent = loaded ? `${k} squadre` : "";
-  $("navSummary").textContent = state.data ? `${state.data.soluzioni.length} sol.` : "";
+  $("navSummary").textContent = state.data ? "✓" : "";
 
   const incomplete = loaded && !TeamEngine.isComplete(state.table);
   let msg = "", warn = false, ok = false;
