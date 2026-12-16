@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Team Generator</title>
 <script>
-  // Tema: scelta salvata dall'utente, altrimenti quello del sistema. Gira prima del CSS per evitare lampi.
   (function () {
     var t = null;
     try { t = localStorage.getItem("team-gen-theme"); } catch (e) {}
@@ -125,7 +124,7 @@
   .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
                border-bottom: 1px solid var(--line-strong); padding-bottom: 14px; margin-bottom: 24px; }
   .page-head h1 { margin: 0; font-size: 22px; letter-spacing: -.015em; font-weight: 650; }
-  .page-head p { margin: 4px 0 0; color: var(--ink-2); max-width: 62ch; }
+  .page-head p { margin: 4px 0 0; color: var(--ink-2); }
 
   /* ---------- controls ---------- */
   button.btn, a.btn {
@@ -1346,9 +1345,6 @@ function renderPlayers() {
   $("editToggle").textContent = editing ? "Fine modifica" : "Modifica tabella";
   $("addColumn").hidden = !editing;
   $("editCancel").hidden = !editing;
-  $("playersNote").textContent = editing
-    ? "Modifica: clic su un valore per cambiarlo (Invio = riga sotto, Esc = annulla). Puoi aggiungere o eliminare colonne qualità: prima di Fine modifica tutti i valori devono essere numerici. Le modifiche restano in questo browser: per conservarle scaricale dalla pagina Lista."
-    : "Tocca una riga per includere o escludere il giocatore, ✎ per modificarlo. Clic sull'intestazione per ordinare.";
   if (!editing) editError("");
 
   const arrow = (c) => state.sort.col === c ? (state.sort.dir > 0 ? "↑" : "↓") : "";
