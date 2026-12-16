@@ -45,9 +45,9 @@ Menu laterale con quattro pagine (su telefono diventa una barra in alto):
   (le nuove colonne partono vuote e vanno valorizzate prima di Fine modifica);
   ogni modifica è controllata con le stesse regole del caricamento (nomi unici, valori numerici);
 - **Impostazioni squadra**: numero di squadre, colonna portiere, bilanciamento e pesi delle qualità;
-- **Squadre**: le squadre generate con solo i nomi (e il tag del portiere) e un giudizio a parole
+- **Squadre**: le squadre generate con solo i nomi e un giudizio a parole
   sull'equilibrio. L'icona **i** di ogni squadra spiega perché è fatta così (forza rispetto alle altre,
-  punti forti e deboli, portiere, uomo in più) con una frase di sintesi in apertura; le frasi hanno più
+  punti forti e deboli, uomo in più) con una frase di sintesi in apertura; le frasi hanno più
   formulazioni, scelte in modo fisso per ogni squadra (stessa squadra → stesso testo). I numeri sono disponibili solo su richiesta. Indicatori di
   equilibrio e medie per qualità sono in *Dettagli tecnici*; ci sono anche le alternative, copia testo ed export Excel.
 

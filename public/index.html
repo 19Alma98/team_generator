@@ -47,9 +47,10 @@
   [hidden] { display: none !important; }
 
   /* ---------- shell ---------- */
-  .shell { display: grid; grid-template-columns: var(--side) 1fr; min-height: 100vh; }
+  .shell { display: grid; grid-template-columns: var(--side) 1fr; grid-template-rows: 1fr auto; min-height: 100vh; }
   .side {
-    position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+    grid-column: 1; grid-row: 1; position: sticky; top: 0; align-self: stretch; width: 100%;
+    height: 100%; min-height: 0; overflow: auto; display: flex; flex-direction: column;
     background: var(--surface); border-right: 1px solid var(--line);
   }
   .brand { padding: 18px 20px 16px; border-bottom: 1px solid var(--line); }
@@ -67,7 +68,12 @@
   .nav .idx { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
   .nav .meta { font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-weight: 400; }
 
-  .side-action { display: flex; flex-direction: column; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 20px; }
+  .side-action {
+    grid-column: 1; grid-row: 2; display: flex; flex-direction: column;
+    background: var(--surface); border-right: 1px solid var(--line);
+    border-top: 1px solid var(--line); padding: 16px 20px;
+  }
+  main { grid-column: 2; grid-row: 1 / -1; }
   .file-now { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; }
   .file-now .file-line { min-width: 0; flex: 1; font-size: 14px; color: var(--ink-3); }
   .file-now .file-line strong {
@@ -401,21 +407,48 @@
     .addrow .fld.val { flex: 1 1 calc(33% - 10px); min-width: 80px; }
     .addrow .btn { flex-basis: 100%; justify-content: center; }
     .toast { left: 14px; right: 14px; top: 64px; bottom: auto; text-align: center; }
-    .shell { grid-template-columns: 1fr; }
-    .side { position: sticky; top: 0; height: auto; z-index: 10; border-right: 0; border-bottom: 1px solid var(--line); }
+    .shell { grid-template-columns: 1fr; grid-template-rows: auto auto; }
+    .side {
+      grid-column: 1; grid-row: 1;
+      position: static; height: auto; max-height: none; display: block;
+      border-right: 0; background: transparent;
+    }
     .brand { display: none; }
-    .nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
-    .nav a { grid-template-columns: auto; justify-items: center; padding: 12px 4px 10px; border-left: 0; border-bottom: 3px solid transparent; font-size: 12px; text-align: center; }
+    .side > nav {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--surface); border-bottom: 1px solid var(--line);
+    }
+    .nav { display: grid; grid-template-columns: repeat(4, 1fr); align-items: stretch; padding: 0; }
+    .nav li { min-width: 0; display: flex; flex-direction: column; }
+    .nav a {
+      flex: 1 1 auto; width: 100%; box-sizing: border-box;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      height: 56px; padding: 8px 4px; border-left: 0; border-bottom: 3px solid transparent;
+      font-size: 12px; text-align: center; line-height: 1.2;
+    }
     .nav a[aria-current="page"] { border-bottom-color: var(--accent); }
     .nav .idx { display: none; }
-    .side-action { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: column-reverse; background: var(--surface); border-bottom: 0; border-top: 1px solid var(--line); padding: 10px 14px 14px; z-index: 10; }
+    .nav a > span:not(.idx):not(.meta) {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .nav .meta {
+      display: block; height: 14px; line-height: 14px; font-size: 11px; max-width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .side-action {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      grid-column: 1; grid-row: 1; /* non creare una riga griglia dedicata */
+      width: auto; border-right: 0;
+      flex-direction: column-reverse; background: var(--surface);
+      border-bottom: 0; border-top: 1px solid var(--line); padding: 10px 14px 14px;
+    }
     .status { margin-top: 0; margin-bottom: 8px; }
-    main { padding: 20px 14px 150px; }
+    main { grid-column: 1; grid-row: 2; padding: 20px 14px 150px; }
     .kpis { grid-template-columns: 1fr 1fr; }
     .kpi:nth-child(2) { border-right: 0; }
     .kpi:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
     .weights td.q { width: 110px; }
-    .nav .long, .go kbd, .seg .num, td.rank, th.rank, #navFile { display: none; }
+    .nav .long, .go kbd, .seg .num, td.rank, th.rank { display: none; }
     .seg { width: 100%; }
     .seg button { flex: 1; white-space: nowrap; padding: 8px 6px; }
     .toolbar #search { width: 100% !important; }
@@ -444,11 +477,11 @@
         <li><a href="#riepilogo" data-page="riepilogo"><span class="idx">04</span><span>Squadre</span><span class="meta" id="navSummary"></span></a></li>
       </ul>
     </nav>
-    <div class="side-action">
-      <button class="go" id="go" disabled><span id="goLabel">Genera squadre</span><kbd>Ctrl ↵</kbd></button>
-      <p class="status" id="status"></p>
-    </div>
   </aside>
+  <div class="side-action">
+    <button class="go" id="go" disabled><span id="goLabel">Genera squadre</span><kbd>Ctrl ↵</kbd></button>
+    <p class="status" id="status"></p>
+  </div>
 
   <main>
     <div id="error" class="error" role="alert" hidden></div>
@@ -463,7 +496,7 @@
       </div>
 
       <div id="currentFile" class="panel" hidden>
-        <header><h2>Dati attuali</h2><small id="dirtyNote"></small></header>
+        <header><h2>Dati attuali</h2></header>
         <div class="body file-now">
           <div class="file-line">
             <strong><span id="fileName"></span><span class="badge" id="dirtyBadge" hidden>modificati</span></strong>
@@ -992,7 +1025,6 @@ function renderFileInfo() {
   $("fileName").textContent = state.source; $("fileName").title = state.source;
   $("fileStats").textContent = `${state.players.length} giocatori · ${state.qualities.length} qualità`;
   $("dirtyBadge").hidden = !state.dirty;
-  $("dirtyNote").textContent = state.dirty ? "modifiche in cache: scaricale per conservarle" : "";
   $("totalN").textContent = state.players.length;
 }
 
@@ -1746,8 +1778,7 @@ function renderSummary() {
 
   $("teams").replaceChildren(...sol.squadre.map((t, i) => {
     const tc = `var(${TEAM_COLORS[i % TEAM_COLORS.length]})`;
-    // portiere in cima, poi ordine alfabetico: nessuna classifica implicita nella lista
-    const players = [...t.giocatori].sort((a, b) => (b.portiere - a.portiere) || a.nome.localeCompare(b.nome, "it"));
+    const players = [...t.giocatori].sort((a, b) => a.nome.localeCompare(b.nome, "it"));
     return el("article", { class: "team", style: `--tc:${tc}` },
       el("header", {},
         el("h3", {}, t.nome, el("small", {}, `${t.giocatori.length} giocatori`)),
@@ -1756,7 +1787,6 @@ function renderSummary() {
       el("ol", {}, players.map((g) => el("li", {},
         el("span", { class: "who" },
           el("span", { class: "pname", title: g.nome }, g.nome),
-          g.portiere ? el("span", { class: "tag", title: "Portiere" }, "POR") : null,
         ),
       ))),
     );
@@ -1905,16 +1935,6 @@ function explainTeam(sol, ti, ctx) {
     }
   }
 
-  const keepers = t.giocatori.filter((g) => g.portiere).map((g) => g.nome);
-  if (keepers.length && ctx.keeperCol) {
-    const k = listIt(keepers), q = ctx.keeperCol;
-    item("Portiere", pick("porta", [
-      `${k}: i migliori in «${q}» vengono messi uno per squadra.`,
-      `${k}, uno dei migliori in «${q}»: ogni squadra ne ha uno.`,
-      `Tra i pali ${k}: i più forti in «${q}» sono divisi uno per squadra.`,
-    ]));
-  }
-
   const top = [...t.giocatori].sort((a, b) => b.forza - a.forza).filter((g) => g.forza > 0).slice(0, 2).map((g) => g.nome);
   if (top.length) {
     const p = listIt(top), one = top.length === 1;
@@ -1966,7 +1986,7 @@ function explainTeam(sol, ti, ctx) {
     el("div", { style: "overflow-x:auto" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", {}, "Giocatore"), el("th", {}, "Forza relativa"))),
       el("tbody", {}, [...t.giocatori].sort((a, b) => b.forza - a.forza).map((g) => el("tr", {},
-        el("td", {}, g.nome, g.portiere ? " (portiere)" : ""),
+        el("td", {}, g.nome),
         el("td", { class: "num" }, fmtSigned(g.forza)),
       ))),
     )),
@@ -1995,7 +2015,7 @@ $("teamClose").addEventListener("click", () => closeModal($("teamDialog")));
 $("copy").addEventListener("click", async () => {
   const sol = state.data.soluzioni[state.sol];
   const text = sol.squadre.map((t) =>
-    `*${t.nome}* (${t.giocatori.length})\n` + t.giocatori.map((g) => `- ${g.nome}${g.portiere ? " (portiere)" : ""}`).join("\n")
+    `*${t.nome}* (${t.giocatori.length})\n` + t.giocatori.map((g) => `- ${g.nome}`).join("\n")
   ).join("\n\n");
   try { await navigator.clipboard.writeText(text); toast("Squadre copiate negli appunti"); }
   catch { toast("Impossibile copiare negli appunti"); }
