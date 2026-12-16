@@ -32,20 +32,29 @@ Questa è l’implementazione da usare in produzione.
 
 Menu laterale con quattro pagine (su telefono diventa una barra in alto):
 
-- **Carica dati**: upload CSV/Excel, istruzioni sul formato, file di esempio, cambio file e
-  download dei dati attuali (con le modifiche) in CSV o Excel;
-- **Giocatori**: tabella giocatori × qualità (ordinabile, con ricerca) dove si spunta chi gioca.
-  Con **Modifica dati** si cambiano nomi e valori, si aggiungono o eliminano giocatori e
-  colonne qualità (le nuove colonne partono vuote e vanno valorizzate prima di Fine modifica):
+- **Lista**: tre modi per avere i giocatori:
+  - caricare un file CSV/Excel (istruzioni sul formato e file di esempio in *Come preparare il file*);
+  - **creare la lista a mano**, in due passi: prima le **caratteristiche** da valutare (una alla volta,
+    con suggerimenti da toccare: Livello, Tecnica, Attacco…), poi i **giocatori riga per riga**;
+  - scaricare i dati attuali (con le modifiche) in CSV o Excel, per riusarli la volta dopo;
+- **Giocatori**: si spunta chi gioca. Su telefono si vedono solo nomi e spunte (*Mostra valori* per
+  vedere anche i numeri). In cima c'è la riga di inserimento (nome + un campo per caratteristica,
+  in grigio la media del gruppo come riferimento): Invio passa al campo successivo e, sull'ultimo,
+  aggiunge il giocatore e riparte dal nome. ✎ su una riga apre la scheda per modificarlo o eliminarlo.
+  **Modifica tabella** permette di cambiare tutto in tabella e di aggiungere o eliminare colonne qualità
+  (le nuove colonne partono vuote e vanno valorizzate prima di Fine modifica);
   ogni modifica è controllata con le stesse regole del caricamento (nomi unici, valori numerici);
 - **Impostazioni squadra**: numero di squadre, colonna portiere, bilanciamento e pesi delle qualità;
-- **Riepilogo**: squadre generate, indicatori di equilibrio, medie per qualità, alternative, copia testo ed export Excel.
+- **Squadre**: le squadre generate con solo i nomi (e il tag del portiere) e un giudizio a parole
+  sull'equilibrio. L'icona **i** di ogni squadra spiega perché è fatta così (forza rispetto alle altre,
+  punti forti e deboli, portiere, uomo in più), con i numeri disponibili solo su richiesta. Indicatori di
+  equilibrio e medie per qualità sono in *Dettagli tecnici*; ci sono anche le alternative, copia testo ed export Excel.
 
 Il pulsante **Genera squadre** è sempre visibile in alto nel menu, sopra le sezioni (`Ctrl+Invio` da tastiera).
 I dati (con le modifiche) e le scelte restano salvati nel browser di chi usa la pagina (nessun dato
-salvato sul server). Le modifiche fatte nella pagina vanno scaricate da **Carica dati** per
+salvato sul server). Le modifiche fatte nella pagina vanno scaricate da **Lista** per
 conservarle altrove: finché non lo si fa il file è segnato come *modificato*, e caricarne un altro
-chiede conferma. Se i dati cambiano dopo una generazione, il riepilogo avvisa di rigenerare.
+chiede conferma. Se i dati cambiano dopo una generazione, la pagina Squadre avvisa di rigenerare.
 
 ### In locale
 
